@@ -104,7 +104,7 @@ export default async function ExerciseDetailsPage({
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-semibold text-white transition-colors"
         >
           <Plus className="w-4 h-4" />
-          เริ่มบันทึกท่านี้
+          เพิ่มลงเซสชัน
         </Link>
       </div>
 

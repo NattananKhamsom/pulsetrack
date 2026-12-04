@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Calendar,
@@ -54,9 +54,39 @@ interface WorkoutLoggerProps {
 interface DraftSet {
   id: string;
   exerciseId: string;
-  reps: number;
-  weight: number;
+  reps: string;
+  weight: string;
   completed: boolean;
+}
+
+interface WorkoutDraft {
+  sessionDate: string;
+  selectedExerciseIds: string[];
+  sets: DraftSet[];
+}
+
+const getWorkoutDraftKey = (userId: string) => `tvdl_active_workout_draft_${userId}`;
+
+function sanitizeWeightInput(raw: string): string {
+  // Keep digits and at most one decimal point
+  let cleaned = raw.replace(/[^\d.]/g, '');
+  const dotIdx = cleaned.indexOf('.');
+  if (dotIdx !== -1) {
+    cleaned = cleaned.slice(0, dotIdx + 1) + cleaned.slice(dotIdx + 1).replace(/\./g, '');
+  }
+  if (cleaned === '') return '';
+  if (cleaned.startsWith('.')) {
+    cleaned = `0${cleaned}`;
+  }
+  // Remove leading zeros before another digit (e.g. "030" -> "30", keep "0" and "0.5")
+  return cleaned.replace(/^0+(\d)/, '$1');
+}
+
+function sanitizeRepsInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits === '') return '';
+  // Remove all leading zeros so reps can never be "012" or stuck at "0"
+  return digits.replace(/^0+/, '');
 }
 
 const ZONES: IntensityZone[] = ['heavy', 'moderate', 'light', 'unclassified'];
@@ -74,11 +104,7 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
   const [oneRms, setOneRms] = useState<ExerciseOneRm[]>(initialOneRms);
   const [sessionDate, setSessionDate] = useState(() => formatLocalIsoDate());
 
-  const [selectedExerciseIds, setSelectedExerciseIds] = useState<string[]>(() =>
-    initialExerciseId && initialExercises.some((e) => e.id === initialExerciseId)
-      ? [initialExerciseId]
-      : []
-  );
+  const [selectedExerciseIds, setSelectedExerciseIds] = useState<string[]>([]);
 
   // Lookup most recent logged set (weight & reps) per exercise (FR-16)
   const lastLoggedByExercise = useMemo(() => {
@@ -100,21 +126,10 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
     return map;
   }, [pastSessions]);
 
-  const [sets, setSets] = useState<DraftSet[]>(() => {
-    if (!initialExerciseId) return [];
-    const last = lastLoggedByExercise.get(initialExerciseId);
-    return [
-      {
-        id: `set-init-1`,
-        exerciseId: initialExerciseId,
-        reps: last?.reps ?? 10,
-        weight: last?.weight ?? 0,
-        completed: true,
-      },
-    ];
-  });
-
-  const [pickerOpen, setPickerOpen] = useState(selectedExerciseIds.length === 0);
+  const [sets, setSets] = useState<DraftSet[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(true);
+  const [draftReady, setDraftReady] = useState(false);
+  const consumedInitialRef = useRef(false);
   const [pickerQuery, setPickerQuery] = useState('');
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [oneRmModalExerciseId, setOneRmModalExerciseId] = useState<string | null>(null);
@@ -130,6 +145,91 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
   }, [exercises]);
 
   const engineOneRms = useMemo(() => toEngineOneRms(oneRms), [oneRms]);
+
+  // Restore active workout draft from localStorage & append initialExerciseId if navigated from Exercise Library
+  useEffect(() => {
+    if (consumedInitialRef.current) return;
+    consumedInitialRef.current = true;
+
+    let restoredDate = formatLocalIsoDate();
+    let restoredIds: string[] = [];
+    let restoredSets: DraftSet[] = [];
+
+    try {
+      const raw = localStorage.getItem(getWorkoutDraftKey(userId));
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<WorkoutDraft>;
+        if (typeof parsed.sessionDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.sessionDate)) {
+          restoredDate = parsed.sessionDate;
+        }
+        if (Array.isArray(parsed.selectedExerciseIds)) {
+          restoredIds = parsed.selectedExerciseIds.filter(
+            (id): id is string => typeof id === 'string' && exerciseMap.has(id)
+          );
+        }
+        if (Array.isArray(parsed.sets)) {
+          restoredSets = parsed.sets
+            .filter((s) => s && typeof s.exerciseId === 'string' && exerciseMap.has(s.exerciseId))
+            .map((s, idx) => ({
+              id: typeof s.id === 'string' ? s.id : `set-restored-${idx}`,
+              exerciseId: s.exerciseId,
+              reps: sanitizeRepsInput(String(s.reps ?? '')),
+              weight: sanitizeWeightInput(String(s.weight ?? '0')),
+              completed: Boolean(s.completed),
+            }));
+        }
+      }
+    } catch {
+      // Ignore malformed draft
+    }
+
+    if (initialExerciseId && exerciseMap.has(initialExerciseId)) {
+      if (!restoredIds.includes(initialExerciseId)) {
+        restoredIds = [...restoredIds, initialExerciseId];
+        const last = lastLoggedByExercise.get(initialExerciseId);
+        restoredSets = [
+          ...restoredSets,
+          {
+            id: `set-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            exerciseId: initialExerciseId,
+            reps: String(last?.reps ?? 10),
+            weight: String(last?.weight ?? 0),
+            completed: true,
+          },
+        ];
+      }
+      // Remove ?exerciseId=... from URL so refreshing won't re-add it
+      if (typeof window !== 'undefined' && window.location.search.includes('exerciseId=')) {
+        window.history.replaceState(null, '', '/dashboard/log');
+      }
+    }
+
+    setSessionDate(restoredDate);
+    setSelectedExerciseIds(restoredIds);
+    setSets(restoredSets);
+    setPickerOpen(restoredIds.length === 0);
+    setDraftReady(true);
+  }, [userId, initialExerciseId, exerciseMap, lastLoggedByExercise]);
+
+  // Persist active workout draft so navigating to Exercises and returning preserves progress
+  useEffect(() => {
+    if (!draftReady || savedSummary) return;
+    try {
+      const key = getWorkoutDraftKey(userId);
+      if (selectedExerciseIds.length === 0 && sets.length === 0) {
+        localStorage.removeItem(key);
+      } else {
+        const draft: WorkoutDraft = {
+          sessionDate,
+          selectedExerciseIds,
+          sets,
+        };
+        localStorage.setItem(key, JSON.stringify(draft));
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [draftReady, savedSummary, userId, sessionDate, selectedExerciseIds, sets]);
 
   const filteredPickerExercises = useMemo(() => {
     const q = pickerQuery.trim().toLowerCase();
@@ -151,8 +251,8 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
       {
         id: `set-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         exerciseId,
-        reps: last?.reps ?? 10,
-        weight: last?.weight ?? 0,
+        reps: String(last?.reps ?? 10),
+        weight: String(last?.weight ?? 0),
         completed: true,
       },
     ]);
@@ -169,8 +269,8 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
       {
         id: `set-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         exerciseId,
-        reps: prevSet?.reps ?? last?.reps ?? 10,
-        weight: prevSet?.weight ?? last?.weight ?? 0,
+        reps: prevSet?.reps || String(last?.reps ?? 10),
+        weight: prevSet?.weight || String(last?.weight ?? 0),
         completed: true,
       },
     ]);
@@ -179,11 +279,27 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
   const handleUpdateSet = (
     id: string,
     field: 'reps' | 'weight' | 'completed',
-    value: number | boolean
+    value: string | boolean
   ) => {
     setSets((prev) =>
       prev.map((s) => (s.id === id ? { ...s, [field]: value } : s))
     );
+  };
+
+  const handleClearDraft = () => {
+    if (!window.confirm('ต้องการล้างรายการท่าและเซตที่ค้างอยู่ในเซสชันนี้ทั้งหมดใช่หรือไม่?')) {
+      return;
+    }
+    setSelectedExerciseIds([]);
+    setSets([]);
+    setSessionDate(formatLocalIsoDate());
+    setPickerOpen(true);
+    setError(null);
+    try {
+      localStorage.removeItem(getWorkoutDraftKey(userId));
+    } catch {
+      // ignore
+    }
   };
 
   const handleRemoveSet = (id: string) => {
@@ -209,11 +325,14 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
     const perExerciseCounter = new Map<string, number>();
 
     for (const s of completedSets) {
-      if (!Number.isInteger(s.reps) || s.reps <= 0) {
+      const parsedReps = s.reps === '' ? NaN : parseInt(s.reps, 10);
+      const parsedWeight = s.weight === '' || s.weight === '.' ? 0 : parseFloat(s.weight);
+
+      if (!Number.isInteger(parsedReps) || parsedReps <= 0) {
         setError('จำนวนครั้ง (Reps) ของทุกเซตที่ทำเสร็จต้องเป็นจำนวนเต็มมากกว่า 0');
         return;
       }
-      if (!Number.isFinite(s.weight) || s.weight < 0) {
+      if (!Number.isFinite(parsedWeight) || parsedWeight < 0) {
         setError('น้ำหนัก (กก.) ต้องมากกว่าหรือเท่ากับ 0 (0 = น้ำหนักตัว)');
         return;
       }
@@ -222,14 +341,20 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
       payloadSets.push({
         exerciseId: s.exerciseId,
         setNumber: nextNum,
-        reps: s.reps,
-        weight: s.weight,
+        reps: parsedReps,
+        weight: parsedWeight,
       });
     }
 
     setSaving(true);
     try {
       await saveWorkoutSession(payloadSets, sessionDate);
+
+      try {
+        localStorage.removeItem(getWorkoutDraftKey(userId));
+      } catch {
+        // ignore
+      }
 
       const summary = computeSessionSummary({
         session: {
@@ -402,6 +527,16 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
           <span className="px-3 py-2 rounded-xl bg-[#141414] border border-[#2A2A2A] text-xs font-mono text-[#D4D4D8]">
             {completedSets.length} เซตเสร็จ
           </span>
+          {selectedExerciseIds.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearDraft}
+              className="px-3 py-2 rounded-xl bg-[#141414] hover:bg-[#1E1E24] border border-[#2A2A2A] text-xs text-[#A1A1AA] hover:text-white transition-colors"
+              title="ล้างเซสชันที่ค้างไว้"
+            >
+              ล้างเซสชัน
+            </button>
+          )}
         </div>
       </div>
 
@@ -477,9 +612,11 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
                 </div>
 
                 {exSets.map((s, idx) => {
+                  const weightForZone = s.weight === '' || s.weight === '.' ? 0 : parseFloat(s.weight);
+                  const repsForZone = s.reps === '' ? 0 : parseInt(s.reps, 10);
                   const zone = classifyZone(
-                    s.weight,
-                    s.reps,
+                    Number.isFinite(weightForZone) ? weightForZone : 0,
+                    Number.isFinite(repsForZone) ? repsForZone : 0,
                     effective1Rm ? effective1Rm.oneRmKg : null
                   );
                   return (
@@ -497,27 +634,42 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
 
                       <div className="col-span-3">
                         <input
-                          type="number"
-                          min="0"
-                          step="0.5"
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="0"
                           value={s.weight}
+                          onFocus={(e) => e.currentTarget.select()}
                           onChange={(e) =>
-                            handleUpdateSet(s.id, 'weight', Math.max(0, parseFloat(e.target.value) || 0))
+                            handleUpdateSet(s.id, 'weight', sanitizeWeightInput(e.target.value))
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#18181C] border border-[#2A2A32] text-xs font-mono text-white focus:outline-none focus:border-indigo-400"
+                          onBlur={() => {
+                            if (s.weight === '' || s.weight === '.') {
+                              handleUpdateSet(s.id, 'weight', '0');
+                            } else if (s.weight.endsWith('.')) {
+                              handleUpdateSet(s.id, 'weight', s.weight.slice(0, -1));
+                            }
+                          }}
+                          aria-label={`น้ำหนักเซตที่ ${idx + 1} (กก.)`}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#18181C] border border-[#2A2A32] text-xs font-mono text-white placeholder-[#52525B] focus:outline-none focus:border-indigo-400"
                         />
                       </div>
 
                       <div className="col-span-3">
                         <input
-                          type="number"
-                          min="1"
-                          step="1"
+                          type="text"
+                          inputMode="numeric"
+                          placeholder="ครั้ง"
                           value={s.reps}
+                          onFocus={(e) => e.currentTarget.select()}
                           onChange={(e) =>
-                            handleUpdateSet(s.id, 'reps', Math.max(1, parseInt(e.target.value, 10) || 1))
+                            handleUpdateSet(s.id, 'reps', sanitizeRepsInput(e.target.value))
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#18181C] border border-[#2A2A32] text-xs font-mono text-white focus:outline-none focus:border-indigo-400"
+                          aria-label={`จำนวนครั้งเซตที่ ${idx + 1}`}
+                          className={`w-full px-2.5 py-1.5 rounded-lg bg-[#18181C] border text-xs font-mono text-white placeholder-[#52525B] focus:outline-none focus:border-indigo-400 ${
+                            s.completed && s.reps === ''
+                              ? 'border-amber-400/50'
+                              : 'border-[#2A2A32]'
+                          }`}
                         />
                       </div>
 
