@@ -22,17 +22,27 @@ export function buildWorkoutHistoryCsv(sessions: readonly WorkoutSessionWithSets
   );
 
   for (const session of sorted) {
-    const sets = [...(session.workout_sets ?? [])].sort((a, b) => a.set_number - b.set_number);
-    for (const set of sets) {
-      rows.push(
-        [
-          escapeCsvCell(session.session_date),
-          escapeCsvCell(set.exercise?.name ?? set.exercise_id),
-          escapeCsvCell(set.set_number),
-          escapeCsvCell(set.reps),
-          escapeCsvCell(Number(set.weight)),
-        ].join(',')
-      );
+    // Group by exercise first (preserving appearance order), then sort by set_number within each exercise
+    const grouped = new Map<string, WorkoutSessionWithSets['workout_sets']>();
+    for (const set of session.workout_sets ?? []) {
+      const list = grouped.get(set.exercise_id) ?? [];
+      list.push(set);
+      grouped.set(set.exercise_id, list);
+    }
+
+    for (const exerciseSets of grouped.values()) {
+      const orderedSets = [...exerciseSets].sort((a, b) => a.set_number - b.set_number);
+      for (const set of orderedSets) {
+        rows.push(
+          [
+            escapeCsvCell(session.session_date),
+            escapeCsvCell(set.exercise?.name ?? set.exercise_id),
+            escapeCsvCell(set.set_number),
+            escapeCsvCell(set.reps),
+            escapeCsvCell(Number(set.weight)),
+          ].join(',')
+        );
+      }
     }
   }
 

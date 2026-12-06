@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Calendar, ChevronDown, ChevronUp, Loader2, Trash2 } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp, Dumbbell, Loader2, Trash2 } from 'lucide-react';
 import type { ExerciseOneRm, WorkoutSessionWithSets } from '@/lib/types/database';
 import { ZONE_DISPLAY } from '@/lib/constants/distributionConfig';
 import { classifyZone, getEffectiveOneRm } from '@/lib/services/volumeEngine';
@@ -12,6 +12,36 @@ interface SessionHistoryListProps {
   sessions: WorkoutSessionWithSets[];
   oneRms: ExerciseOneRm[];
   onDeleted: (sessionId: string) => void;
+}
+
+type SessionSetItem = WorkoutSessionWithSets['workout_sets'][number];
+
+interface ExerciseSetGroup {
+  exerciseId: string;
+  exerciseName: string;
+  sets: SessionSetItem[];
+}
+
+function groupSetsByExercise(rawSets: readonly SessionSetItem[]): ExerciseSetGroup[] {
+  const groupsMap = new Map<string, ExerciseSetGroup>();
+
+  for (const s of rawSets) {
+    let group = groupsMap.get(s.exercise_id);
+    if (!group) {
+      group = {
+        exerciseId: s.exercise_id,
+        exerciseName: s.exercise?.name ?? s.exercise_id,
+        sets: [],
+      };
+      groupsMap.set(s.exercise_id, group);
+    }
+    group.sets.push(s);
+  }
+
+  return Array.from(groupsMap.values()).map((g) => ({
+    ...g,
+    sets: [...g.sets].sort((a, b) => a.set_number - b.set_number),
+  }));
 }
 
 export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
@@ -62,12 +92,13 @@ export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
       <div className="space-y-2.5">
         {sessions.map((session) => {
           const isOpen = expandedId === session.id;
-          const sets = [...(session.workout_sets ?? [])].sort(
-            (a, b) => a.set_number - b.set_number
-          );
-          const uniqueExerciseNames = Array.from(
-            new Set(sets.map((s) => s.exercise?.name).filter(Boolean))
-          );
+          const allSets = session.workout_sets ?? [];
+          const exerciseGroups = groupSetsByExercise(allSets);
+
+          const summaryLabel =
+            exerciseGroups.length > 0
+              ? exerciseGroups.map((g) => `${g.exerciseName} (${g.sets.length})`).join(', ')
+              : 'ไม่มีรายการท่า';
 
           return (
             <div
@@ -88,7 +119,7 @@ export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
                       {session.session_date}
                     </p>
                     <p className="text-xs text-[#8E8E93] truncate">
-                      {sets.length} เซต · {uniqueExerciseNames.join(', ') || 'ไม่มีรายการท่า'}
+                      {exerciseGroups.length} ท่า · {allSets.length} เซต · {summaryLabel}
                     </p>
                   </div>
                 </button>
@@ -122,47 +153,76 @@ export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
               </div>
 
               {isOpen && (
-                <div className="px-4 pb-4 pt-2 border-t border-[#222226] space-y-1.5">
-                  <div className="grid grid-cols-12 gap-2 text-[11px] font-mono text-[#71717A] px-2 pb-1">
-                    <span className="col-span-5">ท่า</span>
-                    <span className="col-span-2">เซต</span>
-                    <span className="col-span-3">น้ำหนัก × ครั้ง</span>
-                    <span className="col-span-2 text-right">โซน</span>
-                  </div>
-
-                  {sets.map((s) => {
+                <div className="px-4 pb-4 pt-3 border-t border-[#222226] space-y-3">
+                  {exerciseGroups.map((group) => {
                     const effective1Rm = getEffectiveOneRm(
                       engineOneRms,
-                      s.exercise_id,
+                      group.exerciseId,
                       session.session_date
-                    );
-                    const zone = classifyZone(
-                      Number(s.weight),
-                      s.reps,
-                      effective1Rm ? effective1Rm.oneRmKg : null
                     );
 
                     return (
                       <div
-                        key={s.id}
-                        className="grid grid-cols-12 gap-2 items-center px-2 py-1.5 rounded-lg bg-[#101012] text-xs"
+                        key={group.exerciseId}
+                        className="rounded-xl bg-[#101012] border border-[#222228] overflow-hidden"
                       >
-                        <span className="col-span-5 text-white truncate">
-                          {s.exercise?.name ?? s.exercise_id}
-                        </span>
-                        <span className="col-span-2 font-mono text-[#A1A1AA]">
-                          #{s.set_number}
-                        </span>
-                        <span className="col-span-3 font-mono text-[#E4E4E7]">
-                          {Number(s.weight)} กก. × {s.reps}
-                        </span>
-                        <span className="col-span-2 text-right">
-                          <span
-                            className={`inline-block text-[10px] font-mono px-1.5 py-0.5 rounded border ${ZONE_DISPLAY[zone].bgClass} ${ZONE_DISPLAY[zone].textClass}`}
-                          >
-                            {ZONE_DISPLAY[zone].labelTh}
-                          </span>
-                        </span>
+                        {/* Exercise Header */}
+                        <div className="px-3 py-2.5 bg-[#151519] border-b border-[#222228] flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Dumbbell className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                            <span className="text-xs sm:text-sm font-semibold text-white truncate">
+                              {group.exerciseName}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {effective1Rm && (
+                              <span className="text-[10px] font-mono text-[#8E8E93] hidden sm:inline">
+                                1RM: {Number(effective1Rm.oneRmKg).toFixed(1)} กก.
+                              </span>
+                            )}
+                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-400/30">
+                              {group.sets.length} เซต
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Sets for this Exercise */}
+                        <div className="p-2 space-y-1">
+                          <div className="grid grid-cols-12 gap-2 text-[10px] font-mono text-[#71717A] px-2 pb-0.5">
+                            <span className="col-span-3">เซตที่</span>
+                            <span className="col-span-6">น้ำหนัก × จำนวนครั้ง</span>
+                            <span className="col-span-3 text-right">โซน</span>
+                          </div>
+
+                          {group.sets.map((s) => {
+                            const zone = classifyZone(
+                              Number(s.weight),
+                              s.reps,
+                              effective1Rm ? effective1Rm.oneRmKg : null
+                            );
+
+                            return (
+                              <div
+                                key={s.id}
+                                className="grid grid-cols-12 gap-2 items-center px-2 py-1.5 rounded-lg bg-[#141418] text-xs"
+                              >
+                                <span className="col-span-3 font-mono text-[#A1A1AA]">
+                                  เซต {s.set_number}
+                                </span>
+                                <span className="col-span-6 font-mono text-[#E4E4E7]">
+                                  {Number(s.weight)} กก. × {s.reps} ครั้ง
+                                </span>
+                                <span className="col-span-3 text-right">
+                                  <span
+                                    className={`inline-block text-[10px] font-mono px-1.5 py-0.5 rounded border ${ZONE_DISPLAY[zone].bgClass} ${ZONE_DISPLAY[zone].textClass}`}
+                                  >
+                                    {ZONE_DISPLAY[zone].labelTh}
+                                  </span>
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     );
                   })}
