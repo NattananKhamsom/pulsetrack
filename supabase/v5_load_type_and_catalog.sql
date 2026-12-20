@@ -47,7 +47,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'bicep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('barbell curl', 'barbell curls', 'barbell bicep curl', 'barbell biceps curl')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('barbell curl', 'barbell curls', 'barbell bicep curl', 'barbell biceps curl')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 2. Hammer curl (bicep, external)
@@ -68,7 +68,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'bicep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('hammer curl', 'hammer curls', 'dumbbell hammer curl')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('hammer curl', 'hammer curls', 'dumbbell hammer curl')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 3. Preacher curl (bicep, external)
@@ -89,7 +89,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'bicep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('preacher curl', 'preacher curls', 'ez bar preacher curl')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('preacher curl', 'preacher curls', 'ez bar preacher curl')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 4. Triceps pushdown (tricep, external)
@@ -110,7 +110,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'tricep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('triceps pushdown', 'tricep pushdown', 'cable triceps pushdown', 'cable tricep pushdown')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('triceps pushdown', 'tricep pushdown', 'cable triceps pushdown', 'cable tricep pushdown')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 5. Lying triceps extension (tricep, external)
@@ -131,7 +131,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'tricep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('lying triceps extension', 'lying tricep extension', 'skull crusher', 'skull crushers')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('lying triceps extension', 'lying tricep extension', 'skull crusher', 'skull crushers')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 6. Overhead dumbbell extension (tricep, external)
@@ -152,7 +152,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'tricep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('overhead dumbbell extension', 'overhead dumbbell triceps extension', 'overhead tricep extension')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('overhead dumbbell extension', 'overhead dumbbell triceps extension', 'overhead tricep extension')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 7. Standing calf raise (calf, external)
@@ -173,7 +173,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'calf'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('standing calf raise', 'standing calf raises')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('standing calf raise', 'standing calf raises')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 8. Seated calf raise (calf, external)
@@ -194,7 +194,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'calf'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('seated calf raise', 'seated calf raises')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('seated calf raise', 'seated calf raises')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 9. Calf press (calf, external)
@@ -215,7 +215,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'calf'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('calf press', 'calf presses', 'leg press calf raise')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('calf press', 'calf presses', 'leg press calf raise')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 10. Crunch machine (abs, external)
@@ -236,7 +236,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'abs'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('crunch machine', 'machine crunch', 'ab crunch machine')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('crunch machine', 'machine crunch', 'ab crunch machine')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 11. Dumbbell side bend (obliques, external)
@@ -257,7 +257,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'obliques'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('dumbbell side bend', 'dumbbell side bends', 'side bend')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('dumbbell side bend', 'dumbbell side bends', 'side bend')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- ============================================================================
@@ -652,5 +652,61 @@ SET load_type = 'bodyweight',
     description = 'เดินข้างด้วยยางยืด',
     instructions = ARRAY['คล้องยางยืดรอบเหนือเข่าหรือข้อเท้า ย่อเข่าเล็กน้อยพับสะโพกไปด้านหลัง', 'ก้าวเท้าออกด้านข้างหนึ่งก้าวโดยรักษายางยืดให้ตึงตลอดเวลา', 'ก้าวเท้าอีกข้างตามมาให้ระยะห่างไม่แคบจนยางหย่อน', 'เดินครบจำนวนก้าวแล้วสลับทิศทางกลับ']::text[]
 WHERE user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('banded lateral walk', 'band lateral walk', 'lateral band walk');
+
+-- Extra: Bulgarian Split Squat (bodyweight)
+UPDATE exercises
+SET load_type = 'bodyweight',
+    description = 'บัลแกเรียนสปลิทสควอท (ย่อขาข้างเดียวพาดหลังเท้าบนม้านั่ง)',
+    instructions = ARRAY['ยืนหันหลังให้ม้านั่ง พาดหลังเท้าข้างหนึ่งไว้บนเบาะ ก้าวเท้าหน้าออกมาในระยะที่มั่นคง (ถือดัมเบลล์ข้างลำตัวถ้าใช้น้ำหนักเพิ่ม)', 'ลำตัวตั้งตรงหรือเอนไปข้างหน้าเล็กน้อย งอเข่าหน้าย่อตัวลงช้าๆ จนต้นขาหน้าเกือบขนานพื้น', 'ดันส้นเท้าหน้าเพื่อเหยียดขากลับขึ้นสู่ท่าเริ่มต้น', 'ทำครบจำนวนครั้งแล้วสลับข้าง']::text[]
+WHERE user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('bulgarian split squat', 'bulgarian split squats');
+
+-- Extra: Cable Kickback (external)
+UPDATE exercises
+SET load_type = 'external',
+    description = 'เคเบิลเตะขาหลัง (เคเบิลคิกแบ็ก)',
+    instructions = ARRAY['ใส่สายรัดข้อเท้ากับรอกต่ำ ยืนหันหน้าเข้าหาเครื่อง มือจับโครงเครื่องเพื่อทรงตัว โน้มตัวไปข้างหน้าเล็กน้อย', 'เกร็งแกนกลาง เตะขาข้างที่คล้องสายไปด้านหลังจนสะโพกเหยียดสุด โดยไม่แอ่นหลังล่าง', 'บีบก้นค้างไว้สั้นๆ ที่จุดสูงสุด', 'ค่อยๆ ดึงขากลับช้าๆ ทำครบจำนวนครั้งแล้วสลับข้าง']::text[]
+WHERE user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('cable kickback', 'cable kickbacks', 'cable glute kickback');
+
+-- Extra: Glute-Ham Raise (bodyweight)
+UPDATE exercises
+SET load_type = 'bodyweight',
+    description = 'กลูท-แฮมเรส (เหยียดลำตัวและพับขาบนเครื่อง GHD)',
+    instructions = ARRAY['ปรับเครื่อง GHD ให้ต้นขาวางบนเบาะรองและข้อเท้าล็อกแน่นระหว่างลูกกลิ้ง เริ่มจากลำตัวตั้งตรง', 'เกร็งก้นและแกนกลาง ค่อยๆ เหยียดเข่าเอนลำตัวลงไปข้างหน้าจนขนานพื้น', 'ออกแรงเกร็งแฮมสตริงและก้นพับเข่าดึงลำตัวกลับขึ้นมาตั้งตรง', 'ควบคุมจังหวะลงและขึ้นอย่างสม่ำเสมอ ไม่แอ่นหลังล่าง']::text[]
+WHERE user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('glute ham raise', 'glute ham raises', 'ghr');
+
+-- Extra: Knee Raise on Parallel Bars (bodyweight)
+UPDATE exercises
+SET load_type = 'bodyweight',
+    description = 'ยกเข่าบนบาร์คู่ (นีเรสบาร์คู่)',
+    instructions = ARRAY['วางแขนท่อนล่างบนเบาะรองของบาร์คู่ จับด้ามจับให้มั่นคง หลังแนบพนักพิง ปล่อยขาเหยียดลง', 'เกร็งหน้าท้องและดึงเข่าทั้งสองข้างขึ้นหาหน้าอกพร้อมม้วนสะโพกขึ้นเล็กน้อย', 'หยุดค้างสั้นๆ ที่ด้านบน', 'ค่อยๆ ลดขาลงช้าๆ โดยควบคุมไม่ให้ลำตัวแกว่ง']::text[]
+WHERE user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('knee raise on parallel bars', 'parallel bar knee raise', 'captain chair knee raise');
+
+-- Extra: Nordic Hamstring Curl (bodyweight)
+UPDATE exercises
+SET load_type = 'bodyweight',
+    description = 'นอร์ดิกแฮมสตริงเคิร์ล (โน้มตัวลงต้านแรงหลังขา)',
+    instructions = ARRAY['คุกเข่าบนเบาะนุ่มโดยล็อกข้อเท้าด้านหลังไว้กับเบาะรองหรือให้ผู้ช่วยจับข้อเท้า ลำตัวและต้นขาตรงเป็นแนวเดียวกัน', 'เกร็งแฮมสตริง ก้น และแกนกลาง ค่อยๆ โน้มลำตัวไปข้างหน้าช้าที่สุดเท่าที่ควบคุมได้', 'เมื่อใกล้ถึงพื้นให้ใช้มือยันพื้นรองรับน้ำหนักอย่างนุ่มนวล', 'ดันมือช่วยเบาๆ ร่วมกับเกร็งหลังขาดึงลำตัวกลับสู่ท่าเริ่มต้น']::text[]
+WHERE user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('nordic hamstring curl', 'nordic hamstring curls', 'nordic curl');
+
+-- Extra: Reverse Hyperextension (bodyweight)
+UPDATE exercises
+SET load_type = 'bodyweight',
+    description = 'รีเวิร์สไฮเปอร์เอ็กซ์เทนชัน (นอนคว่ำยกขาคู่ด้านหลัง)',
+    instructions = ARRAY['นอนคว่ำบนเบาะหรือเครื่อง Reverse Hyper ให้ช่วงสะโพกอยู่ขอบเบาะ มือจับขอบเบาะให้มั่นคง ขาห้อยลงด้านล่าง', 'เกร็งก้นและแฮมสตริงยกขาทั้งสองข้างขึ้นด้านหลังจนลำตัวและขาเป็นเส้นตรง', 'หยุดบีบก้นค้างไว้สั้นๆ ที่ด้านบนโดยไม่แอ่นหลังล่างเกินแนวตรง', 'ค่อยๆ ลดขาลงช้าๆ อย่างควบคุมไม่ให้เหวี่ยง']::text[]
+WHERE user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('reverse hyperextension', 'reverse hyperextensions', 'reverse hyper');
+
+-- Extra: Standing Cable Hip Flexion (external)
+UPDATE exercises
+SET load_type = 'external',
+    description = 'ยกเข่าเคเบิลยืน (เคเบิลฮิปเฟล็กชัน)',
+    instructions = ARRAY['ใส่สายรัดข้อเท้ากับรอกต่ำ ยืนหันหลังให้เครื่อง มือจับเสาหรือพยุงตัวให้มั่นคง', 'เกร็งแกนกลาง ยกเข่าข้างที่คล้องสายขึ้นด้านหน้าจนต้นขาขนานพื้น', 'หยุดค้างสั้นๆ ที่ด้านบนโดยลำตัวตั้งตรงไม่เอนหลัง', 'ค่อยๆ ลดขาลงช้าๆ ทำครบจำนวนครั้งแล้วสลับข้าง']::text[]
+WHERE user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('standing cable hip flexion', 'cable hip flexion');
+
+-- Extra: Suitcase Crunch (bodyweight)
+UPDATE exercises
+SET load_type = 'bodyweight',
+    description = 'ซูตเคสครันช์ (นอนหงายพับลำตัวและเข่าเข้าหากัน)',
+    instructions = ARRAY['นอนหงายบนพื้น แขนเหยียดเหนือศีรษะและขาเหยียดตรงลอยจากพื้นเล็กน้อย', 'เกร็งหน้าท้องยกลำตัวช่วงบนพร้อมงอเข่าดึงเข้าหาอกและวาดแขนมาข้างหน้าแข้งพร้อมกัน', 'หยุดสั้นๆ ที่จุดบีบหน้าท้องสูงสุด', 'ค่อยๆ เหยียดแขนและขากลับสู่ท่าเริ่มต้นอย่างควบคุมโดยไม่ให้หลังล่างแอ่น']::text[]
+WHERE user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('suitcase crunch', 'suitcase crunches');
 
 COMMIT;
