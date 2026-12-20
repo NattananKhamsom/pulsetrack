@@ -1,7 +1,12 @@
 // Database types matching DATABASE_SCHEMA.md (v4 — 9 target tables)
 
-import type { MuscleGroupKey, TrainingGoalV4 } from '../constants/distributionConfig';
+import type {
+  ExerciseLoadType,
+  MuscleGroupKey,
+  TrainingGoalV4,
+} from '../constants/distributionConfig';
 
+export type { ExerciseLoadType };
 export type TrainingGoal = TrainingGoalV4;
 export type MuscleRole = 'primary' | 'secondary';
 export type BodyRegion = 'upper' | 'lower' | 'core';
@@ -12,6 +17,8 @@ export interface CustomExercisePayload {
   name: string;
   equipment?: string;
   description?: string;
+  loadType?: ExerciseLoadType;
+  instructions?: string[];
   primaryMuscleKeys: string[];
   secondaryMuscleKeys?: string[];
 }
@@ -57,6 +64,8 @@ export interface Exercise {
   description: string | null;
   equipment: string | null;
   media_url: string | null;
+  load_type?: ExerciseLoadType;
+  instructions?: string[] | null;
   created_at: string;
   is_custom?: boolean;
 }

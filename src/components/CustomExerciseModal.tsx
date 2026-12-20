@@ -2,7 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { X, Loader2, AlertCircle, Info, Check } from 'lucide-react';
-import type { ExerciseWithMuscles } from '@/lib/types/database';
+import type { ExerciseLoadType, ExerciseWithMuscles } from '@/lib/types/database';
+import {
+  LOAD_TYPE_DISPLAY,
+  normalizeLoadType,
+} from '@/lib/constants/distributionConfig';
 import { MUSCLE_REGISTRY } from './DetailedMuscleMap';
 import { saveCustomExerciseAction } from '@/app/actions/workout';
 import {
@@ -31,6 +35,8 @@ export const CustomExerciseModal: React.FC<CustomExerciseModalProps> = ({
   const [name, setName] = useState('');
   const [equipment, setEquipment] = useState('');
   const [description, setDescription] = useState('');
+  const [loadType, setLoadType] = useState<ExerciseLoadType>('external');
+  const [instructionsText, setInstructionsText] = useState('');
   const [primaryMuscles, setPrimaryMuscles] = useState<string[]>([]);
   const [secondaryMuscles, setSecondaryMuscles] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -44,6 +50,12 @@ export const CustomExerciseModal: React.FC<CustomExerciseModalProps> = ({
       setName(editingExercise.name);
       setEquipment(editingExercise.equipment || '');
       setDescription(editingExercise.description || '');
+      setLoadType(normalizeLoadType(editingExercise.load_type));
+      setInstructionsText(
+        Array.isArray(editingExercise.instructions)
+          ? editingExercise.instructions.join('\n')
+          : ''
+      );
       setPrimaryMuscles(
         (editingExercise.exercise_muscles ?? [])
           .filter((em) => em.role === 'primary' && em.muscle?.name)
@@ -59,6 +71,10 @@ export const CustomExerciseModal: React.FC<CustomExerciseModalProps> = ({
       setName(typeof draft?.name === 'string' ? draft.name : '');
       setEquipment(typeof draft?.equipment === 'string' ? draft.equipment : '');
       setDescription(typeof draft?.description === 'string' ? draft.description : '');
+      setLoadType(normalizeLoadType(typeof draft?.loadType === 'string' ? draft.loadType : null));
+      setInstructionsText(
+        typeof draft?.instructionsText === 'string' ? draft.instructionsText : ''
+      );
       setPrimaryMuscles(Array.isArray(draft?.primaryMuscles) ? (draft.primaryMuscles as string[]) : []);
       setSecondaryMuscles(
         Array.isArray(draft?.secondaryMuscles) ? (draft.secondaryMuscles as string[]) : []
@@ -73,10 +89,23 @@ export const CustomExerciseModal: React.FC<CustomExerciseModalProps> = ({
       name,
       equipment,
       description,
+      loadType,
+      instructionsText,
       primaryMuscles,
       secondaryMuscles,
     });
-  }, [isOpen, editingExercise, userId, name, equipment, description, primaryMuscles, secondaryMuscles]);
+  }, [
+    isOpen,
+    editingExercise,
+    userId,
+    name,
+    equipment,
+    description,
+    loadType,
+    instructionsText,
+    primaryMuscles,
+    secondaryMuscles,
+  ]);
 
   if (!isOpen) return null;
 
@@ -113,11 +142,18 @@ export const CustomExerciseModal: React.FC<CustomExerciseModalProps> = ({
 
     setSubmitting(true);
     try {
+      const parsedInstructions = instructionsText
+        .split('\n')
+        .map((line) => line.replace(/^\d+[\).]\s*/, '').trim())
+        .filter(Boolean);
+
       const res = await saveCustomExerciseAction({
         id: editingExercise?.id,
         name: name.trim(),
         equipment: equipment.trim() || undefined,
         description: description.trim() || undefined,
+        loadType,
+        instructions: parsedInstructions,
         primaryMuscleKeys: primaryMuscles,
         secondaryMuscleKeys: secondaryMuscles,
       });
@@ -202,13 +238,53 @@ export const CustomExerciseModal: React.FC<CustomExerciseModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
-              คำอธิบาย (ไม่บังคับ)
+              ประเภทน้ำหนักของท่า (Load Type)
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {(['external', 'bodyweight', 'unclassified'] as const).map((lt) => {
+                const meta = LOAD_TYPE_DISPLAY[lt];
+                const active = loadType === lt;
+                return (
+                  <button
+                    key={lt}
+                    type="button"
+                    onClick={() => setLoadType(lt)}
+                    className={`p-2.5 rounded-xl border text-left transition-colors ${
+                      active
+                        ? 'bg-indigo-500/15 border-indigo-400/50 text-white'
+                        : 'bg-[#101012] border-[#26262C] text-[#A1A1AA] hover:text-white'
+                    }`}
+                  >
+                    <p className="text-xs font-semibold">{meta.shortLabelTh}</p>
+                    <p className="text-[10px] text-[#8E8E93] mt-0.5 leading-snug">{meta.descTh}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
+              คำอธิบายสั้น (ไม่บังคับ)
             </label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="โน้ตสั้นๆ เกี่ยวกับท่านี้"
+              className="w-full px-3 py-2 rounded-xl bg-[#0F0F0F] border border-[#2A2A2A] text-sm text-white focus:outline-none focus:border-indigo-400"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
+              วิธีทำทีละขั้นตอน (ไม่บังคับ · 1 บรรทัดต่อ 1 ขั้นตอน)
+            </label>
+            <textarea
+              rows={3}
+              value={instructionsText}
+              onChange={(e) => setInstructionsText(e.target.value)}
+              placeholder={'ยืนตรง วางเท้ากว้างเท่าสะโพก\nค่อยๆ ย่อตัวลงจนต้นขาขนานพื้น\nดันส้นเท้ากลับขึ้นท่ายืนตรง'}
               className="w-full px-3 py-2 rounded-xl bg-[#0F0F0F] border border-[#2A2A2A] text-sm text-white focus:outline-none focus:border-indigo-400"
             />
           </div>

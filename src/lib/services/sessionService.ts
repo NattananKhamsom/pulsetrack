@@ -14,47 +14,50 @@ export async function getSessions(
 ): Promise<WorkoutSessionWithSets[]> {
   const supabase = await createClient();
 
-  let query = supabase
-    .from('workout_sessions')
-    .select(`
-      id,
-      user_id,
-      session_date,
-      created_at,
-      workout_sets (
-        id,
-        session_id,
-        exercise_id,
-        set_number,
-        reps,
-        weight,
-        created_at,
-        exercise:exercises (
-          id,
-          user_id,
-          name,
-          description,
-          equipment,
-          media_url,
-          created_at
-        )
-      )
-    `)
-    .eq('user_id', userId)
-    .order('session_date', { ascending: false })
-    .order('created_at', { ascending: false });
+  const buildQuery = (includeLoadType: boolean) => {
+    const exerciseFields = includeLoadType
+      ? `id, user_id, name, description, equipment, media_url, load_type, created_at`
+      : `id, user_id, name, description, equipment, media_url, created_at`;
 
-  if (options?.days) {
-    const fromDate = new Date();
-    fromDate.setDate(fromDate.getDate() - options.days);
-    query = query.gte('session_date', fromDate.toISOString().split('T')[0]);
-  } else if (options?.from && options?.to) {
-    query = query
-      .gte('session_date', options.from)
-      .lte('session_date', options.to);
+    let q = supabase
+      .from('workout_sessions')
+      .select(`
+        id,
+        user_id,
+        session_date,
+        created_at,
+        workout_sets (
+          id,
+          session_id,
+          exercise_id,
+          set_number,
+          reps,
+          weight,
+          created_at,
+          exercise:exercises (${exerciseFields})
+        )
+      `)
+      .eq('user_id', userId)
+      .order('session_date', { ascending: false })
+      .order('created_at', { ascending: false });
+
+    if (options?.days) {
+      const fromDate = new Date();
+      fromDate.setDate(fromDate.getDate() - options.days);
+      q = q.gte('session_date', fromDate.toISOString().split('T')[0]);
+    } else if (options?.from && options?.to) {
+      q = q.gte('session_date', options.from).lte('session_date', options.to);
+    }
+    return q;
+  };
+
+  let { data, error } = await buildQuery(true);
+  if (error && error.message.includes('load_type')) {
+    const fallback = await buildQuery(false);
+    data = fallback.data;
+    error = fallback.error;
   }
 
-  const { data, error } = await query;
   if (error) throw error;
   return (data as unknown as WorkoutSessionWithSets[]) ?? [];
 }

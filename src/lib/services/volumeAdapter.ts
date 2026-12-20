@@ -15,6 +15,7 @@ import type {
 import {
   DEFAULT_MUSCLE_TO_GROUP,
   MUSCLE_GROUPS_ORDER,
+  normalizeLoadType,
   type MuscleGroupKey,
 } from '../constants/distributionConfig';
 
@@ -22,6 +23,7 @@ export function toEngineExercises(exercises: readonly ExerciseWithMuscles[]): En
   return exercises.map((ex) => ({
     id: ex.id,
     name: ex.name,
+    loadType: normalizeLoadType(ex.load_type),
     muscles: (ex.exercise_muscles ?? [])
       .filter((em) => Boolean(em.muscle?.name))
       .map((em) => ({

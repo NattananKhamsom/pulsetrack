@@ -7,7 +7,9 @@ import type { ExerciseWithMuscles } from '@/lib/types/database';
 import { getExerciseMuscleGroups } from '@/lib/services/volumeAdapter';
 import {
   DEFAULT_MUSCLE_TO_GROUP,
+  LOAD_TYPE_DISPLAY,
   MUSCLE_GROUPS_ORDER,
+  normalizeLoadType,
   type MuscleGroupKey,
 } from '@/lib/constants/distributionConfig';
 
@@ -33,6 +35,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   const groups = getExerciseMuscleGroups(exercise, muscleToGroup);
   const primaries = (exercise.exercise_muscles ?? []).filter((em) => em.role === 'primary');
   const secondaries = (exercise.exercise_muscles ?? []).filter((em) => em.role === 'secondary');
+  const loadType = normalizeLoadType(exercise.load_type);
 
   return (
     <div className="group rounded-2xl bg-[#141414] border border-[#2A2A2A] hover:border-indigo-400/40 p-4 flex flex-col justify-between gap-4 transition-all">
@@ -58,6 +61,13 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
             {groups.all.length === 0 && (
               <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#1C1C21] text-[#71717A] border border-[#2C2C34]">
                 ไม่เข้ากลุ่มหลัก
+              </span>
+            )}
+            {loadType !== 'external' && (
+              <span
+                className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${LOAD_TYPE_DISPLAY[loadType].badgeClass}`}
+              >
+                {LOAD_TYPE_DISPLAY[loadType].shortLabelTh}
               </span>
             )}
             {isOwner && (

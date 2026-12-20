@@ -512,4 +512,114 @@ describe('Volume Distribution Engine (CALCULATION_LOGIC.md Section 7 & P1-6)', (
       expect(triceps?.sets).toBe(1);
     });
   });
+
+  describe('10. load_type rules (CHANGE_SPEC.md Section 2.7 & 2.9)', () => {
+    it('classifies bodyweight sets strictly by reps regardless of weight or 1RM', () => {
+      // bodyweight, 0 kg x 12 -> light
+      expect(classifyZone(0, 12, null, 'bodyweight')).toBe('light');
+      // bodyweight, +10 kg x 8 -> heavy (added weight ignored)
+      expect(classifyZone(10, 8, null, 'bodyweight')).toBe('heavy');
+      // bodyweight with 1RM still uses reps (ignoring 1RM)
+      expect(classifyZone(10, 8, 100, 'bodyweight')).toBe('heavy'); // would be 10% light if 1RM used
+      expect(classifyZone(95, 15, 100, 'bodyweight')).toBe('light'); // would be 95% heavy if 1RM used
+    });
+
+    it('matches exact rep boundaries for bodyweight (8/9/11/12)', () => {
+      expect(classifyZone(0, 8, null, 'bodyweight')).toBe('heavy');
+      expect(classifyZone(0, 9, null, 'bodyweight')).toBe('moderate');
+      expect(classifyZone(0, 11, null, 'bodyweight')).toBe('moderate');
+      expect(classifyZone(0, 12, null, 'bodyweight')).toBe('light');
+    });
+
+    it('returns unclassified for load_type = unclassified regardless of weight, reps, or 1RM', () => {
+      expect(classifyZone(0, 10, null, 'unclassified')).toBe('unclassified');
+      expect(classifyZone(50, 5, 60, 'unclassified')).toBe('unclassified');
+      expect(classifyZone(100, 1, 100, 'unclassified')).toBe('unclassified');
+    });
+
+    it('keeps external weight = 0 as unclassified and defaults omitted loadType to external', () => {
+      expect(classifyZone(0, 8, 100, 'external')).toBe('unclassified');
+      expect(classifyZone(0, 8, 100)).toBe('unclassified');
+      expect(classifyZone(80, 5, 100)).toBe('heavy');
+    });
+
+    it('matches Section 2.7 worked example (quads 6.0 sets, zoneShare 33/17/33/17, Strength 2/5 = 40%)', () => {
+      const exercises: EngineExercise[] = [
+        {
+          id: 'lunge',
+          name: 'Walking lunge',
+          loadType: 'bodyweight',
+          muscles: [
+            { muscleName: 'quad', role: 'primary' },
+            { muscleName: 'glute', role: 'primary' },
+            { muscleName: 'hamstring', role: 'secondary' },
+          ],
+        },
+        {
+          id: 'squat',
+          name: 'Barbell back squat',
+          loadType: 'external',
+          muscles: [
+            { muscleName: 'quad', role: 'primary' },
+            { muscleName: 'glute', role: 'primary' },
+          ],
+        },
+        {
+          id: 'mc',
+          name: 'Mountain climber',
+          loadType: 'unclassified',
+          muscles: [
+            { muscleName: 'hip_flexor', role: 'primary' },
+            { muscleName: 'abs', role: 'primary' },
+            { muscleName: 'quad', role: 'secondary' },
+          ],
+        },
+      ];
+
+      const oneRms: EngineOneRmRecord[] = [
+        { exerciseId: 'squat', oneRmKg: 100, effectiveDate: '2026-01-01', source: 'entered' },
+        // Even if an old 1RM exists for a bodyweight exercise, engine must ignore it
+        { exerciseId: 'lunge', oneRmKg: 100, effectiveDate: '2026-01-01', source: 'entered' },
+      ];
+
+      const sessions: EngineWorkoutSession[] = [
+        {
+          sessionDate: '2026-01-07',
+          sets: [
+            { exerciseId: 'lunge', weight: 0, reps: 12 }, // light, quads +1.0
+            { exerciseId: 'lunge', weight: 0, reps: 12 }, // light, quads +1.0
+            { exerciseId: 'lunge', weight: 10, reps: 8 }, // heavy (reps), quads +1.0
+            { exerciseId: 'squat', weight: 80, reps: 5 }, // heavy (80%), quads +1.0
+            { exerciseId: 'squat', weight: 70, reps: 10 }, // moderate (70%), quads +1.0
+            { exerciseId: 'mc', weight: 0, reps: 20 }, // unclassified, quads +0.5
+            { exerciseId: 'mc', weight: 0, reps: 20 }, // unclassified, quads +0.5
+          ],
+        },
+      ];
+
+      const res = computeGroupMetrics({
+        sessions,
+        exercises,
+        oneRmRecords: oneRms,
+        viewDate: '2026-01-10',
+      });
+
+      const quads = res.groups.find((g) => g.groupKey === 'quads')!;
+      expect(quads.setsPerWeek).toBe(6.0);
+      expect(quads.zoneShare).toEqual({
+        heavy: 33,
+        moderate: 17,
+        light: 33,
+        unclassified: 17,
+      });
+
+      const strength = computeGoalPanel('strength', res);
+      expect(strength.goal).toBe('strength');
+      if (strength.goal === 'strength') {
+        expect(strength.heavySets).toBe(2);
+        expect(strength.classifiedSets).toBe(5);
+        expect(strength.heavySharePct).toBe(40);
+      }
+    });
+  });
 });

@@ -12,6 +12,8 @@ const customExerciseSchema = z.object({
   name: z.string().trim().min(1, 'กรุณาระบุชื่อท่า').max(120, 'ชื่อท่ายาวเกินไป'),
   equipment: z.string().trim().max(80).optional(),
   description: z.string().trim().max(500).optional(),
+  loadType: z.enum(['external', 'bodyweight', 'unclassified']).optional().default('external'),
+  instructions: z.array(z.string().trim().min(1).max(300)).optional().default([]),
   primaryMuscleKeys: z
     .array(z.string().min(1))
     .min(1, 'ต้องระบุกล้ามเนื้อหลัก (Primary) อย่างน้อย 1 มัด'),
@@ -65,15 +67,30 @@ export async function saveCustomExerciseAction(
 
   if (isEdit && exerciseId) {
     // Update existing user-owned exercise (RLS also enforces user_id = auth.uid())
-    const { error: updateErr } = await supabase
+    let { error: updateErr } = await supabase
       .from('exercises')
       .update({
         name: data.name,
         equipment: data.equipment || null,
         description: data.description || null,
+        load_type: data.loadType,
+        instructions: data.instructions,
       })
       .eq('id', exerciseId)
       .eq('user_id', userId);
+
+    if (updateErr && (updateErr.message.includes('load_type') || updateErr.message.includes('instructions'))) {
+      const retry = await supabase
+        .from('exercises')
+        .update({
+          name: data.name,
+          equipment: data.equipment || null,
+          description: data.description || null,
+        })
+        .eq('id', exerciseId)
+        .eq('user_id', userId);
+      updateErr = retry.error;
+    }
 
     if (updateErr) {
       return { success: false, error: `ไม่สามารถแก้ไขท่าได้: ${updateErr.message}` };
@@ -89,7 +106,7 @@ export async function saveCustomExerciseAction(
       return { success: false, error: `ไม่สามารถอัปเดตกล้ามเนื้อของท่าได้: ${delMapErr.message}` };
     }
   } else {
-    const { data: inserted, error: insertErr } = await supabase
+    let { data: inserted, error: insertErr } = await supabase
       .from('exercises')
       .insert({
         user_id: userId,
@@ -97,14 +114,32 @@ export async function saveCustomExerciseAction(
         equipment: data.equipment || null,
         description: data.description || null,
         media_url: null,
+        load_type: data.loadType,
+        instructions: data.instructions,
       })
       .select('id')
       .single();
 
+    if (insertErr && (insertErr.message.includes('load_type') || insertErr.message.includes('instructions'))) {
+      const retry = await supabase
+        .from('exercises')
+        .insert({
+          user_id: userId,
+          name: data.name,
+          equipment: data.equipment || null,
+          description: data.description || null,
+          media_url: null,
+        })
+        .select('id')
+        .single();
+      inserted = retry.data;
+      insertErr = retry.error;
+    }
+
     if (insertErr || !inserted) {
       return {
         success: false,
-        error: `ไม่สามารถสร้างท่าได้: ${insertErr?.message || 'กรุณาตรวจสอบว่าได้รัน v4_migration.sql แล้ว'}`,
+        error: `ไม่สามารถสร้างท่าได้: ${insertErr?.message || 'กรุณาตรวจสอบว่าได้รัน migration ล่าสุดแล้ว'}`,
       };
     }
 
@@ -144,7 +179,7 @@ export async function saveCustomExerciseAction(
   }
 
   // Fetch the saved row with joined muscles
-  const { data: fullExercise } = await supabase
+  let { data: fullExercise, error: fetchErr } = await supabase
     .from('exercises')
     .select(`
       id,
@@ -153,6 +188,8 @@ export async function saveCustomExerciseAction(
       description,
       equipment,
       media_url,
+      load_type,
+      instructions,
       created_at,
       exercise_muscles (
         id,
@@ -164,6 +201,30 @@ export async function saveCustomExerciseAction(
     `)
     .eq('id', exerciseId!)
     .single();
+
+  if (fetchErr && (fetchErr.message.includes('load_type') || fetchErr.message.includes('instructions'))) {
+    const fallback = await supabase
+      .from('exercises')
+      .select(`
+        id,
+        user_id,
+        name,
+        description,
+        equipment,
+        media_url,
+        created_at,
+        exercise_muscles (
+          id,
+          exercise_id,
+          muscle_id,
+          role,
+          muscle:muscles (*)
+        )
+      `)
+      .eq('id', exerciseId!)
+      .single();
+    fullExercise = fallback.data as typeof fullExercise;
+  }
 
   revalidatePath('/dashboard/exercises');
   revalidatePath('/dashboard/log');

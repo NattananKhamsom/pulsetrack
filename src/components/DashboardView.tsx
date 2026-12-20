@@ -92,7 +92,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             การกระจายปริมาณการฝึก (10 กลุ่มกล้ามเนื้อ)
           </h1>
           <p className="text-xs text-[#A1A1AA] mt-1">
-            {UI_DISCLAIMERS.measurementScope}
+            {UI_DISCLAIMERS.measurementScope} · {UI_DISCLAIMERS.bodyweightZoneNote}
           </p>
         </div>
 

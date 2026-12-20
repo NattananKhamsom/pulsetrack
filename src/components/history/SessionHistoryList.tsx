@@ -3,8 +3,17 @@
 import React, { useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, Dumbbell, Loader2, Trash2 } from 'lucide-react';
 import type { ExerciseOneRm, WorkoutSessionWithSets } from '@/lib/types/database';
-import { ZONE_DISPLAY } from '@/lib/constants/distributionConfig';
-import { classifyZone, getEffectiveOneRm } from '@/lib/services/volumeEngine';
+import {
+  LOAD_TYPE_DISPLAY,
+  ZONE_DISPLAY,
+  normalizeLoadType,
+  type ExerciseLoadType,
+} from '@/lib/constants/distributionConfig';
+import {
+  classifyZone,
+  getEffectiveOneRm,
+  getZoneClassificationMethod,
+} from '@/lib/services/volumeEngine';
 import { toEngineOneRms } from '@/lib/services/volumeAdapter';
 import { deleteWorkoutSession } from '@/app/actions/history';
 
@@ -19,6 +28,7 @@ type SessionSetItem = WorkoutSessionWithSets['workout_sets'][number];
 interface ExerciseSetGroup {
   exerciseId: string;
   exerciseName: string;
+  loadType: ExerciseLoadType;
   sets: SessionSetItem[];
 }
 
@@ -31,6 +41,7 @@ function groupSetsByExercise(rawSets: readonly SessionSetItem[]): ExerciseSetGro
       group = {
         exerciseId: s.exercise_id,
         exerciseName: s.exercise?.name ?? s.exercise_id,
+        loadType: normalizeLoadType(s.exercise?.load_type),
         sets: [],
       };
       groupsMap.set(s.exercise_id, group);
@@ -155,11 +166,10 @@ export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
               {isOpen && (
                 <div className="px-4 pb-4 pt-3 border-t border-[#222226] space-y-3">
                   {exerciseGroups.map((group) => {
-                    const effective1Rm = getEffectiveOneRm(
-                      engineOneRms,
-                      group.exerciseId,
-                      session.session_date
-                    );
+                    const effective1Rm =
+                      group.loadType === 'external'
+                        ? getEffectiveOneRm(engineOneRms, group.exerciseId, session.session_date)
+                        : null;
 
                     return (
                       <div
@@ -173,6 +183,13 @@ export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
                             <span className="text-xs sm:text-sm font-semibold text-white truncate">
                               {group.exerciseName}
                             </span>
+                            {group.loadType !== 'external' && (
+                              <span
+                                className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${LOAD_TYPE_DISPLAY[group.loadType].badgeClass}`}
+                              >
+                                {LOAD_TYPE_DISPLAY[group.loadType].shortLabelTh}
+                              </span>
+                            )}
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             {effective1Rm && (
@@ -195,10 +212,18 @@ export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
                           </div>
 
                           {group.sets.map((s) => {
+                            const oneRmVal = effective1Rm ? effective1Rm.oneRmKg : null;
                             const zone = classifyZone(
                               Number(s.weight),
                               s.reps,
-                              effective1Rm ? effective1Rm.oneRmKg : null
+                              oneRmVal,
+                              group.loadType
+                            );
+                            const method = getZoneClassificationMethod(
+                              Number(s.weight),
+                              s.reps,
+                              oneRmVal,
+                              group.loadType
                             );
 
                             return (
@@ -210,10 +235,15 @@ export const SessionHistoryList: React.FC<SessionHistoryListProps> = ({
                                   เซต {s.set_number}
                                 </span>
                                 <span className="col-span-6 font-mono text-[#E4E4E7]">
-                                  {Number(s.weight)} กก. × {s.reps} ครั้ง
+                                  {group.loadType === 'bodyweight' && Number(s.weight) === 0
+                                    ? `น้ำหนักตัว × ${s.reps} ครั้ง`
+                                    : group.loadType === 'bodyweight'
+                                    ? `+${Number(s.weight)} กก. × ${s.reps} ครั้ง`
+                                    : `${Number(s.weight)} กก. × ${s.reps} ครั้ง`}
                                 </span>
                                 <span className="col-span-3 text-right">
                                   <span
+                                    title={method === 'reps' ? 'ประมาณจากจำนวนครั้ง' : undefined}
                                     className={`inline-block text-[10px] font-mono px-1.5 py-0.5 rounded border ${ZONE_DISPLAY[zone].bgClass} ${ZONE_DISPLAY[zone].textClass}`}
                                   >
                                     {ZONE_DISPLAY[zone].labelTh}

@@ -16,6 +16,7 @@ import {
   MUSCLE_GROUPS_ORDER,
   WINDOW_CONFIG,
   ZONE_CONFIG,
+  type ExerciseLoadType,
   type GoalReferenceDefinition,
   type IntensityZone,
   type MuscleGroupDefinition,
@@ -35,6 +36,7 @@ export interface EngineExerciseMuscle {
 export interface EngineExercise {
   id: string;
   name?: string;
+  loadType?: ExerciseLoadType;
   muscles: EngineExerciseMuscle[];
 }
 
@@ -294,22 +296,40 @@ export function formatLocalIsoDate(date: Date = new Date()): string {
 /**
  * Classify a single set into an intensity zone using exact integer arithmetic.
  *
- * Rules:
- *   1. weight <= 0 (bodyweight) -> 'unclassified'
- *   2. If effective 1RM exists (> 0):
- *        weight * 100 >= 80 * oneRm  -> 'heavy'
- *        weight * 100 >= 70 * oneRm  -> 'moderate'
- *        otherwise                   -> 'light'
- *   3. Otherwise (no 1RM), classify by reps:
+ * Rules (CALCULATION_LOGIC.md Section 2.1 + Change Spec Section 2.5):
+ *   1. loadType === 'unclassified' -> 'unclassified'
+ *   2. loadType === 'bodyweight'   -> classify by reps ONLY (ignore weight & 1RM):
  *        1..8   -> 'heavy'
  *        9..11  -> 'moderate'
  *        >= 12  -> 'light'
+ *   3. loadType === 'external' (default):
+ *        a. weight <= 0 -> 'unclassified'
+ *        b. If effective 1RM exists (> 0):
+ *             weight * 100 >= 80 * oneRm  -> 'heavy'
+ *             weight * 100 >= 70 * oneRm  -> 'moderate'
+ *             otherwise                   -> 'light'
+ *        c. Otherwise (no 1RM), classify by reps (1..8 / 9..11 / >= 12)
  */
 export function classifyZone(
   weight: number | string,
   reps: number,
-  oneRmKg: number | string | null
+  oneRmKg: number | string | null,
+  loadType: ExerciseLoadType = 'external'
 ): IntensityZone {
+  if (loadType === 'unclassified') {
+    return 'unclassified';
+  }
+
+  if (loadType === 'bodyweight') {
+    if (!Number.isFinite(reps) || reps < 1) {
+      return 'unclassified';
+    }
+    if (reps <= ZONE_CONFIG.repsFallback.heavyMax) return 'heavy';
+    if (reps <= ZONE_CONFIG.repsFallback.moderateMax) return 'moderate';
+    return 'light';
+  }
+
+  // loadType === 'external'
   const w = toExactFraction(weight);
   if (w.num <= 0n) {
     return 'unclassified';
@@ -338,6 +358,28 @@ export function classifyZone(
   if (reps <= ZONE_CONFIG.repsFallback.heavyMax) return 'heavy';
   if (reps <= ZONE_CONFIG.repsFallback.moderateMax) return 'moderate';
   return 'light';
+}
+
+/**
+ * Determine which method was used to classify a set (for transparent UI notes).
+ */
+export function getZoneClassificationMethod(
+  weight: number | string,
+  reps: number,
+  oneRmKg: number | string | null,
+  loadType: ExerciseLoadType = 'external'
+): 'pct_1rm' | 'reps' | 'unclassified' {
+  if (loadType === 'unclassified') return 'unclassified';
+  if (loadType === 'bodyweight') {
+    return Number.isFinite(reps) && reps >= 1 ? 'reps' : 'unclassified';
+  }
+  const w = toExactFraction(weight);
+  if (w.num <= 0n) return 'unclassified';
+  if (oneRmKg !== null && oneRmKg !== undefined) {
+    const rm = toExactFraction(oneRmKg);
+    if (rm.num > 0n) return 'pct_1rm';
+  }
+  return Number.isFinite(reps) && reps >= 1 ? 'reps' : 'unclassified';
 }
 
 /**
@@ -649,11 +691,17 @@ function aggregateWindow(
       totalSets += 1;
       activeDates.add(session.sessionDate);
 
-      const effectiveOneRm = getEffectiveOneRm(oneRmRecords, set.exerciseId, session.sessionDate);
+      const exercise = exerciseMap.get(set.exerciseId);
+      const loadType: ExerciseLoadType = exercise?.loadType ?? 'external';
+      const effectiveOneRm =
+        loadType === 'external'
+          ? getEffectiveOneRm(oneRmRecords, set.exerciseId, session.sessionDate)
+          : null;
       const zone = classifyZone(
         set.weight,
         set.reps,
-        effectiveOneRm ? effectiveOneRm.oneRmKg : null
+        effectiveOneRm ? effectiveOneRm.oneRmKg : null,
+        loadType
       );
 
       if (zone === 'unclassified') {
@@ -666,7 +714,6 @@ function aggregateWindow(
         }
       }
 
-      const exercise = exerciseMap.get(set.exerciseId);
       const contribs = exercise
         ? groupContributionHalfSets(exercise.muscles, muscleToGroup)
         : {};
@@ -936,12 +983,21 @@ export function computeSessionSummary(params: {
   let unmappedSets = 0;
 
   for (const set of session.sets) {
-    const effective = getEffectiveOneRm(oneRmRecords, set.exerciseId, session.sessionDate);
-    const zone = classifyZone(set.weight, set.reps, effective ? effective.oneRmKg : null);
+    const exercise = exerciseMap.get(set.exerciseId);
+    const loadType: ExerciseLoadType = exercise?.loadType ?? 'external';
+    const effective =
+      loadType === 'external'
+        ? getEffectiveOneRm(oneRmRecords, set.exerciseId, session.sessionDate)
+        : null;
+    const zone = classifyZone(
+      set.weight,
+      set.reps,
+      effective ? effective.oneRmKg : null,
+      loadType
+    );
     zoneCounts[zone] += 1;
     if (zone === 'unclassified') unclassifiedSets += 1;
 
-    const exercise = exerciseMap.get(set.exerciseId);
     const contribs = exercise
       ? groupContributionHalfSets(exercise.muscles, muscleToGroup)
       : {};

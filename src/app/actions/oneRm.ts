@@ -47,15 +47,32 @@ export async function saveOneRmAction(input: {
   const userId = session.user.id;
   const { exerciseId, oneRmKg, effectiveDate, source } = parsed.data;
 
-  // Verify the exercise exists and is accessible (system catalog or owned by user)
-  const { data: ex, error: exErr } = await supabase
+  // Verify the exercise exists, is accessible, and uses external load (CHANGE_SPEC Section 2.8)
+  let { data: ex, error: exErr } = await supabase
     .from('exercises')
-    .select('id, user_id')
+    .select('id, user_id, load_type')
     .eq('id', exerciseId)
     .single();
 
+  if (exErr && exErr.message.includes('load_type')) {
+    const fallback = await supabase
+      .from('exercises')
+      .select('id, user_id')
+      .eq('id', exerciseId)
+      .single();
+    ex = fallback.data ? { ...fallback.data, load_type: 'external' } : null;
+    exErr = fallback.error;
+  }
+
   if (exErr || !ex || (ex.user_id !== null && ex.user_id !== userId)) {
     return { success: false, error: 'ไม่พบท่าออกกำลังกายที่ระบุ หรือไม่มีสิทธิ์เข้าถึง' };
+  }
+
+  if (ex.load_type && ex.load_type !== 'external') {
+    return {
+      success: false,
+      error: 'ท่าประเภทน้ำหนักตัวหรือไม่จัดโซนไม่ได้ใช้ค่า 1RM ในการจัดโซนความหนัก',
+    };
   }
 
   const roundedKg = Math.round(oneRmKg * 100) / 100;

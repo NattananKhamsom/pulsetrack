@@ -20,6 +20,8 @@ export type MuscleGroupKey =
 
 export type IntensityZone = 'heavy' | 'moderate' | 'light' | 'unclassified';
 
+export type ExerciseLoadType = 'external' | 'bodyweight' | 'unclassified';
+
 export type TrainingGoalV4 = 'strength' | 'hypertrophy' | 'general_health';
 
 export interface MuscleGroupDefinition {
@@ -201,7 +203,41 @@ export const UI_DISCLAIMERS = {
   ],
   muscleMapScaleNote:
     'เฉดสีเทียบกับกลุ่มที่มีเซตต่อสัปดาห์สูงสุดของคุณเองในช่วงเวลานี้ (ไม่ใช่เกณฑ์ตัดสินว่าดีหรือไม่ดี) และแผนที่นี้เป็นภาพแผนผังเพื่อประกอบการอ่านข้อมูล',
+  bodyweightZoneNote:
+    'ท่าน้ำหนักตัวจัดโซนจากจำนวนครั้ง (ประมาณ) และไม่ใช้ค่า 1RM',
 } as const;
+
+export const LOAD_TYPE_DISPLAY: Readonly<
+  Record<
+    ExerciseLoadType,
+    { labelTh: string; shortLabelTh: string; descTh: string; badgeClass: string }
+  >
+> = {
+  external: {
+    labelTh: 'น้ำหนักภายนอก (External)',
+    shortLabelTh: 'น้ำหนักภายนอก',
+    descTh: 'จัดโซนจาก %1RM (ถ้ามี) หรือจำนวนครั้ง · น้ำหนัก 0 = ไม่จัดโซน',
+    badgeClass: 'bg-[#1C1C21] text-[#C4C4CC] border-[#2C2C34]',
+  },
+  bodyweight: {
+    labelTh: 'น้ำหนักตัว (Bodyweight)',
+    shortLabelTh: 'น้ำหนักตัว',
+    descTh: 'กรอกน้ำหนักเพิ่มได้ (0 = น้ำหนักตัว) · จัดโซนจากจำนวนครั้งเสมอ ไม่ใช้ 1RM',
+    badgeClass: 'bg-sky-500/10 text-sky-300 border-sky-400/30',
+  },
+  unclassified: {
+    labelTh: 'ไม่จัดโซน (Unclassified)',
+    shortLabelTh: 'ไม่จัดโซน',
+    descTh: 'ท่าคาร์ดิโอ/แกนกลางที่จำนวนครั้งไม่สื่อความหนัก · นับเซตเข้ากลุ่มแต่ไม่จัดโซน',
+    badgeClass: 'bg-zinc-600/20 text-zinc-300 border-zinc-500/30',
+  },
+};
+
+export function normalizeLoadType(loadType?: string | null): ExerciseLoadType {
+  if (loadType === 'bodyweight') return 'bodyweight';
+  if (loadType === 'unclassified') return 'unclassified';
+  return 'external';
+}
 
 /**
  * Neutral, non-judgmental palette for intensity zones (FR-28, FR-31, NFR-08)

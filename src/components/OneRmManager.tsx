@@ -15,7 +15,10 @@ import {
 } from 'lucide-react';
 import type { ExerciseOneRm, ExerciseWithMuscles } from '@/lib/types/database';
 import { estimateOneRm, formatLocalIsoDate } from '@/lib/services/volumeEngine';
-import { UI_DISCLAIMERS } from '@/lib/constants/distributionConfig';
+import {
+  UI_DISCLAIMERS,
+  normalizeLoadType,
+} from '@/lib/constants/distributionConfig';
 import { saveOneRmAction, deleteOneRmAction } from '@/app/actions/oneRm';
 
 interface OneRmManagerProps {
@@ -34,9 +37,18 @@ export const OneRmManager: React.FC<OneRmManagerProps> = ({
   compact = false,
   onRecordsChange,
 }) => {
+  // Only external-load exercises use 1RM (CHANGE_SPEC Section 2.8)
+  const eligibleExercises = useMemo(
+    () =>
+      fixedExerciseId
+        ? exercises
+        : exercises.filter((e) => normalizeLoadType(e.load_type) === 'external'),
+    [exercises, fixedExerciseId]
+  );
+
   const [records, setRecords] = useState<ExerciseOneRm[]>(initialOneRms);
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>(
-    fixedExerciseId || exercises[0]?.id || ''
+    fixedExerciseId || eligibleExercises[0]?.id || ''
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [mode, setMode] = useState<'entered' | 'estimated'>('estimated');
@@ -55,19 +67,23 @@ export const OneRmManager: React.FC<OneRmManagerProps> = ({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const selectedExercise = useMemo(
-    () => exercises.find((e) => e.id === selectedExerciseId) ?? null,
-    [exercises, selectedExerciseId]
+    () => eligibleExercises.find((e) => e.id === selectedExerciseId) ?? null,
+    [eligibleExercises, selectedExerciseId]
   );
+
+  const selectedLoadType = selectedExercise
+    ? normalizeLoadType(selectedExercise.load_type)
+    : 'external';
 
   const filteredExercises = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return exercises;
-    return exercises.filter(
+    if (!q) return eligibleExercises;
+    return eligibleExercises.filter(
       (ex) =>
         ex.name.toLowerCase().includes(q) ||
         (ex.equipment ?? '').toLowerCase().includes(q)
     );
-  }, [exercises, searchQuery]);
+  }, [eligibleExercises, searchQuery]);
 
   // Latest 1RM per exercise for sidebar overview
   const latestByExercise = useMemo(() => {
@@ -205,7 +221,7 @@ export const OneRmManager: React.FC<OneRmManagerProps> = ({
               จัดการค่า 1RM รายท่า (ไม่บังคับ)
             </h1>
             <p className="text-sm text-[#A1A1A1] mt-1">
-              ใช้สำหรับจัดโซนความหนักของเซตด้วย %1RM (หนัก ≥ 80%, ปานกลาง 70–79%, เบา &lt; 70%)
+              ใช้สำหรับจัดโซนความหนักของเซตด้วย %1RM (หนัก ≥ 80%, ปานกลาง 70–79%, เบา &lt; 70%) · แสดงเฉพาะท่าที่ใช้น้ำหนักภายนอก ({eligibleExercises.length} ท่า)
             </p>
           </div>
           <button
@@ -292,6 +308,16 @@ export const OneRmManager: React.FC<OneRmManagerProps> = ({
         {/* Right Panel: Form + Brzycki Estimator + History */}
         <div className={fixedExerciseId ? 'space-y-5' : 'lg:col-span-8 space-y-5'}>
           {selectedExercise ? (
+            selectedLoadType !== 'external' ? (
+              <div className="p-5 rounded-2xl bg-[#141414] border border-[#2A2A2A] text-xs text-[#A1A1AA] space-y-1.5">
+                <p className="text-sm font-semibold text-white">{selectedExercise.name}</p>
+                <p>
+                  {selectedLoadType === 'bodyweight'
+                    ? 'ท่านี้เป็นท่าน้ำหนักตัว (bodyweight) ระบบจัดโซนจากจำนวนครั้งโดยอัตโนมัติ (1–8 หนัก, 9–11 ปานกลาง, ≥ 12 เบา) จึงไม่ได้ใช้ค่า 1RM'
+                    : 'ท่านี้เป็นประเภทไม่จัดโซน (unclassified) ระบบนับเซตเข้ากลุ่มกล้ามเนื้อตามปกติแต่ไม่ได้ใช้ค่า 1RM'}
+                </p>
+              </div>
+            ) : (
             <>
               <div className="rounded-2xl bg-[#141414] border border-[#2A2A2A] p-5 space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#242428] pb-4">
@@ -532,6 +558,7 @@ export const OneRmManager: React.FC<OneRmManagerProps> = ({
                 )}
               </div>
             </>
+            )
           ) : (
             <div className="p-8 rounded-2xl bg-[#141414] border border-[#2A2A2A] text-center text-sm text-[#8E8E93]">
               เลือกท่าออกกำลังกายเพื่อดูหรือบันทึกค่า 1RM

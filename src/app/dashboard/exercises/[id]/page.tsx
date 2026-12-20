@@ -1,13 +1,18 @@
 import React from 'react';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Plus, Dumbbell, Video } from 'lucide-react';
+import { ArrowLeft, Plus, Dumbbell, Video, ListOrdered, Info } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getExerciseById } from '@/lib/services/exerciseService';
 import { getExerciseOneRms } from '@/lib/services/oneRmService';
 import { getMuscleGroupConfig } from '@/lib/services/muscleGroupService';
 import { getExerciseMuscleGroups } from '@/lib/services/volumeAdapter';
-import { MUSCLE_GROUPS_ORDER, type MuscleGroupKey } from '@/lib/constants/distributionConfig';
+import {
+  LOAD_TYPE_DISPLAY,
+  MUSCLE_GROUPS_ORDER,
+  normalizeLoadType,
+  type MuscleGroupKey,
+} from '@/lib/constants/distributionConfig';
 import { OneRmManager } from '@/components/OneRmManager';
 
 const GROUP_LABELS = Object.fromEntries(
@@ -88,6 +93,10 @@ export default async function ExerciseDetailsPage({
   const groups = getExerciseMuscleGroups(exercise, groupConfig.muscleToGroup);
   const primaries = (exercise.exercise_muscles ?? []).filter((em) => em.role === 'primary');
   const secondaries = (exercise.exercise_muscles ?? []).filter((em) => em.role === 'secondary');
+  const loadType = normalizeLoadType(exercise.load_type);
+  const instructions = Array.isArray(exercise.instructions)
+    ? exercise.instructions.filter((s) => Boolean(s && s.trim()))
+    : [];
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto py-4">
@@ -127,6 +136,11 @@ export default async function ExerciseDetailsPage({
               {GROUP_LABELS[gk]} (รอง)
             </span>
           ))}
+          <span
+            className={`text-xs font-mono px-2.5 py-1 rounded-full border ${LOAD_TYPE_DISPLAY[loadType].badgeClass}`}
+          >
+            {LOAD_TYPE_DISPLAY[loadType].shortLabelTh}
+          </span>
           <span className="text-xs text-[#8E8E93] font-mono flex items-center gap-1.5 ml-1">
             <Dumbbell className="w-3.5 h-3.5" />
             {exercise.equipment || 'ไม่ระบุอุปกรณ์'}
@@ -201,15 +215,51 @@ export default async function ExerciseDetailsPage({
         </div>
       </div>
 
-      {/* Embedded 1RM Section (A3) */}
+      {/* Step-by-step Instructions (CHANGE_SPEC Section 3) */}
+      {instructions.length > 0 && (
+        <section className="rounded-2xl bg-[#141414] border border-[#2A2A2A] p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#242428] pb-3">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <ListOrdered className="w-5 h-5 text-indigo-400" />
+              วิธีการทำท่าออกกำลังกาย
+            </h2>
+            <span className="text-[11px] font-mono text-[#8E8E93]">
+              {instructions.length} ขั้นตอน
+            </span>
+          </div>
+          <ol className="space-y-2.5">
+            {instructions.map((step, idx) => (
+              <li key={idx} className="flex items-start gap-3 text-sm text-[#E4E4E7] leading-relaxed">
+                <span className="w-6 h-6 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-mono font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  {idx + 1}
+                </span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {/* Embedded 1RM Section (external load_type only per CHANGE_SPEC Section 2.8) */}
       <section className="space-y-3 pt-2 border-t border-[#242428]">
         <h2 className="text-base font-bold text-white">ค่า 1RM สำหรับท่านี้ (ไม่บังคับ)</h2>
-        <OneRmManager
-          exercises={[exercise]}
-          initialOneRms={oneRms}
-          fixedExerciseId={exercise.id}
-          compact={true}
-        />
+        {loadType === 'external' ? (
+          <OneRmManager
+            exercises={[exercise]}
+            initialOneRms={oneRms}
+            fixedExerciseId={exercise.id}
+            compact={true}
+          />
+        ) : (
+          <div className="p-4 rounded-2xl bg-[#141414] border border-[#2A2A2A] flex items-start gap-2.5 text-xs text-[#A1A1AA]">
+            <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {loadType === 'bodyweight'
+                ? 'ท่านี้เป็นท่าน้ำหนักตัว (bodyweight) ระบบจัดโซนความหนักจากจำนวนครั้งโดยอัตโนมัติ (1–8 หนัก, 9–11 ปานกลาง, ≥ 12 เบา) จึงไม่ได้ใช้ค่า 1RM'
+                : 'ท่านี้เป็นประเภทไม่จัดโซน (unclassified) ระบบนับเซตเข้ากลุ่มกล้ามเนื้อตามปกติแต่ไม่ได้ใช้ค่า 1RM'}
+            </p>
+          </div>
+        )}
       </section>
     </div>
   );

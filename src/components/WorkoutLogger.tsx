@@ -22,9 +22,11 @@ import type {
 } from '@/lib/types/database';
 import {
   DEFAULT_MUSCLE_TO_GROUP,
+  LOAD_TYPE_DISPLAY,
   MUSCLE_GROUPS_ORDER,
   UI_DISCLAIMERS,
   ZONE_DISPLAY,
+  normalizeLoadType,
   type IntensityZone,
   type MuscleGroupDefinition,
   type MuscleGroupKey,
@@ -34,6 +36,7 @@ import {
   computeSessionSummary,
   formatLocalIsoDate,
   getEffectiveOneRm,
+  getZoneClassificationMethod,
   type SessionSummaryResult,
 } from '@/lib/services/volumeEngine';
 import { toEngineExercises, toEngineOneRms } from '@/lib/services/volumeAdapter';
@@ -466,7 +469,7 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
           </div>
 
           <p className="text-[11px] text-[#8E8E93] pt-2 border-t border-[#222226]">
-            {UI_DISCLAIMERS.measurementScope}
+            {UI_DISCLAIMERS.measurementScope} · {UI_DISCLAIMERS.bodyweightZoneNote}
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -555,7 +558,11 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
 
           const exSets = sets.filter((s) => s.exerciseId === exId);
           const lastLogged = lastLoggedByExercise.get(exId);
-          const effective1Rm = getEffectiveOneRm(engineOneRms, exId, sessionDate);
+          const loadType = normalizeLoadType(ex.load_type);
+          const effective1Rm =
+            loadType === 'external'
+              ? getEffectiveOneRm(engineOneRms, exId, sessionDate)
+              : null;
 
           return (
             <div
@@ -564,7 +571,16 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#242428] pb-3">
                 <div>
-                  <h2 className="text-base font-bold text-white">{ex.name}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-bold text-white">{ex.name}</h2>
+                    {loadType !== 'external' && (
+                      <span
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${LOAD_TYPE_DISPLAY[loadType].badgeClass}`}
+                      >
+                        {LOAD_TYPE_DISPLAY[loadType].shortLabelTh}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8E8E93] mt-0.5">
                     {lastLogged ? (
                       <span className="font-mono text-[#A1A1AA]">
@@ -573,23 +589,35 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
                     ) : (
                       <span>ยังไม่เคยบันทึกท่านี้</span>
                     )}
-                    <span className="font-mono text-indigo-300">
-                      {effective1Rm
-                        ? `1RM ที่มีผล: ${Number(effective1Rm.oneRmKg).toFixed(1)} กก.`
-                        : 'ไม่มี 1RM (ใช้กฎจำนวนครั้ง)'}
-                    </span>
+                    {loadType === 'external' ? (
+                      <span className="font-mono text-indigo-300">
+                        {effective1Rm
+                          ? `1RM ที่มีผล: ${Number(effective1Rm.oneRmKg).toFixed(1)} กก.`
+                          : 'ไม่มี 1RM (ประมาณจากจำนวนครั้ง)'}
+                      </span>
+                    ) : loadType === 'bodyweight' ? (
+                      <span className="font-mono text-sky-300">
+                        จัดโซนจากจำนวนครั้ง (ประมาณ)
+                      </span>
+                    ) : (
+                      <span className="font-mono text-zinc-400">
+                        ไม่จัดโซน (นับเซตเข้ากลุ่มตามปกติ)
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 self-start sm:self-center">
-                  <button
-                    type="button"
-                    onClick={() => setOneRmModalExerciseId(exId)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1B1B22] border border-[#2C2C35] text-xs text-sky-300 hover:text-sky-200 transition-colors"
-                  >
-                    <Weight className="w-3.5 h-3.5" />
-                    ตั้งค่า 1RM
-                  </button>
+                  {loadType === 'external' && (
+                    <button
+                      type="button"
+                      onClick={() => setOneRmModalExerciseId(exId)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1B1B22] border border-[#2C2C35] text-xs text-sky-300 hover:text-sky-200 transition-colors"
+                    >
+                      <Weight className="w-3.5 h-3.5" />
+                      ตั้งค่า 1RM
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleRemoveExercise(exId)}
@@ -605,7 +633,11 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
               <div className="space-y-2">
                 <div className="grid grid-cols-12 gap-2 text-[11px] font-mono text-[#71717A] px-1">
                   <span className="col-span-1">เซต</span>
-                  <span className="col-span-3">น้ำหนัก (กก.)</span>
+                  <span className="col-span-3">
+                    {loadType === 'bodyweight'
+                      ? 'น้ำหนักเพิ่ม (กก.) · 0 = น้ำหนักตัว'
+                      : 'น้ำหนัก (กก.)'}
+                  </span>
                   <span className="col-span-3">จำนวนครั้ง</span>
                   <span className="col-span-3">โซน</span>
                   <span className="col-span-2 text-right">เสร็จ</span>
@@ -614,11 +646,11 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
                 {exSets.map((s, idx) => {
                   const weightForZone = s.weight === '' || s.weight === '.' ? 0 : parseFloat(s.weight);
                   const repsForZone = s.reps === '' ? 0 : parseInt(s.reps, 10);
-                  const zone = classifyZone(
-                    Number.isFinite(weightForZone) ? weightForZone : 0,
-                    Number.isFinite(repsForZone) ? repsForZone : 0,
-                    effective1Rm ? effective1Rm.oneRmKg : null
-                  );
+                  const safeW = Number.isFinite(weightForZone) ? weightForZone : 0;
+                  const safeR = Number.isFinite(repsForZone) ? repsForZone : 0;
+                  const oneRmVal = effective1Rm ? effective1Rm.oneRmKg : null;
+                  const zone = classifyZone(safeW, safeR, oneRmVal, loadType);
+                  const zoneMethod = getZoneClassificationMethod(safeW, safeR, oneRmVal, loadType);
                   return (
                     <div
                       key={s.id}
@@ -673,12 +705,17 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({
                         />
                       </div>
 
-                      <div className="col-span-3">
+                      <div className="col-span-3 flex flex-col items-start gap-0.5">
                         <span
                           className={`inline-block text-[11px] font-mono px-2 py-0.5 rounded-md border ${ZONE_DISPLAY[zone].bgClass} ${ZONE_DISPLAY[zone].textClass}`}
                         >
                           {ZONE_DISPLAY[zone].labelTh}
                         </span>
+                        {zoneMethod === 'reps' && (
+                          <span className="text-[10px] text-[#71717A] leading-tight">
+                            ประมาณจากจำนวนครั้ง
+                          </span>
+                        )}
                       </div>
 
                       <div className="col-span-2 flex items-center justify-end gap-1.5">
