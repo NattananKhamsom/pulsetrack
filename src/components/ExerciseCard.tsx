@@ -36,11 +36,6 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   const primaries = (exercise.exercise_muscles ?? []).filter((em) => em.role === 'primary');
   const secondaries = (exercise.exercise_muscles ?? []).filter((em) => em.role === 'secondary');
   const loadType = normalizeLoadType(exercise.load_type);
-  const hasInstructions =
-    Array.isArray(exercise.instructions) && exercise.instructions.length > 0;
-  const instructionsPreview = hasInstructions
-    ? exercise.instructions!.map((step, idx) => `${idx + 1}) ${step}`).join(' ')
-    : null;
   const thaiSubtitle =
     exercise.description && !exercise.description.trim().startsWith('วิธีเล่น')
       ? exercise.description.trim()
@@ -135,12 +130,6 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
             )}
           </p>
         </div>
-
-        {instructionsPreview && (
-          <p className="text-xs text-[#A1A1AA] line-clamp-2 leading-relaxed">
-            {instructionsPreview}
-          </p>
-        )}
 
         <div className="flex flex-wrap gap-1 pt-1">
           {primaries.map((em) => (
