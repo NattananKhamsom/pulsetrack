@@ -47,7 +47,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'bicep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('barbell curl', 'barbell curls', 'barbell bicep curl', 'barbell biceps curl')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('barbell curl', 'barbell curls', 'barbell bicep curl', 'barbell biceps curl')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 2. Hammer curl (bicep, external)
@@ -68,7 +68,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'bicep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('hammer curl', 'hammer curls', 'dumbbell hammer curl')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('hammer curl', 'hammer curls', 'dumbbell hammer curl')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 3. Preacher curl (bicep, external)
@@ -89,7 +89,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'bicep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('preacher curl', 'preacher curls', 'ez bar preacher curl')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('preacher curl', 'preacher curls', 'ez bar preacher curl')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 4. Triceps pushdown (tricep, external)
@@ -110,7 +110,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'tricep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('triceps pushdown', 'tricep pushdown', 'cable triceps pushdown', 'cable tricep pushdown')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('triceps pushdown', 'tricep pushdown', 'cable triceps pushdown', 'cable tricep pushdown')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 5. Lying triceps extension (tricep, external)
@@ -131,7 +131,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'tricep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('lying triceps extension', 'lying tricep extension', 'skull crusher', 'skull crushers')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('lying triceps extension', 'lying tricep extension', 'skull crusher', 'skull crushers')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 6. Overhead dumbbell extension (tricep, external)
@@ -152,7 +152,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'tricep'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('overhead dumbbell extension', 'overhead dumbbell triceps extension', 'overhead tricep extension')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('overhead dumbbell extension', 'overhead dumbbell triceps extension', 'overhead tricep extension')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 7. Standing calf raise (calf, external)
@@ -173,7 +173,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'calf'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('standing calf raise', 'standing calf raises')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('standing calf raise', 'standing calf raises')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 8. Seated calf raise (calf, external)
@@ -194,7 +194,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'calf'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('seated calf raise', 'seated calf raises')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('seated calf raise', 'seated calf raises')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 9. Calf press (calf, external)
@@ -215,7 +215,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'calf'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('calf press', 'calf presses', 'leg press calf raise')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('calf press', 'calf presses', 'leg press calf raise')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 10. Crunch machine (abs, external)
@@ -236,7 +236,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'abs'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('crunch machine', 'machine crunch', 'ab crunch machine')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('crunch machine', 'machine crunch', 'ab crunch machine')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- 11. Dumbbell side bend (obliques, external)
@@ -257,7 +257,7 @@ INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
 JOIN muscles m ON m.name = 'obliques'
-WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(name)), '[-\s]+', ' ', 'g') IN ('dumbbell side bend', 'dumbbell side bends', 'side bend')
+WHERE e.user_id IS NULL AND REGEXP_REPLACE(LOWER(TRIM(e.name)), '[-\s]+', ' ', 'g') IN ('dumbbell side bend', 'dumbbell side bends', 'side bend')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
 -- ============================================================================
