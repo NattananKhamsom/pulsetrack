@@ -72,11 +72,12 @@ export const ExerciseLibraryClient: React.FC<ExerciseLibraryClientProps> = ({
 
       if (q) {
         const nameMatch = ex.name.toLowerCase().includes(q);
+        const descMatch = (ex.description || '').toLowerCase().includes(q);
         const eqMatch = (ex.equipment || '').toLowerCase().includes(q);
         const muscleMatch = (ex.exercise_muscles ?? []).some((em) =>
           (em.muscle?.name || '').toLowerCase().includes(q)
         );
-        if (!nameMatch && !eqMatch && !muscleMatch) return false;
+        if (!nameMatch && !descMatch && !eqMatch && !muscleMatch) return false;
       }
 
       return true;

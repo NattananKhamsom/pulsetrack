@@ -38,9 +38,13 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   const loadType = normalizeLoadType(exercise.load_type);
   const hasInstructions =
     Array.isArray(exercise.instructions) && exercise.instructions.length > 0;
-  const previewText = hasInstructions
+  const instructionsPreview = hasInstructions
     ? exercise.instructions!.map((step, idx) => `${idx + 1}) ${step}`).join(' ')
-    : exercise.description || null;
+    : null;
+  const thaiSubtitle =
+    exercise.description && !exercise.description.trim().startsWith('วิธีเล่น')
+      ? exercise.description.trim()
+      : null;
 
   return (
     <div className="group rounded-2xl bg-[#141414] border border-[#2A2A2A] hover:border-indigo-400/40 p-4 flex flex-col justify-between gap-4 transition-all">
@@ -115,6 +119,11 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           >
             {exercise.name}
           </Link>
+          {thaiSubtitle && (
+            <p className="text-xs text-indigo-200/80 mt-0.5 line-clamp-1">
+              {thaiSubtitle}
+            </p>
+          )}
           <p className="text-xs text-[#8E8E93] mt-1 flex items-center gap-1.5">
             <Dumbbell className="w-3.5 h-3.5 shrink-0" />
             <span>{exercise.equipment || 'ไม่ระบุอุปกรณ์'}</span>
@@ -127,9 +136,9 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
           </p>
         </div>
 
-        {previewText && (
+        {instructionsPreview && (
           <p className="text-xs text-[#A1A1AA] line-clamp-2 leading-relaxed">
-            {previewText}
+            {instructionsPreview}
           </p>
         )}
 

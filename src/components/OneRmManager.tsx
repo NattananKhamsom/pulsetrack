@@ -81,6 +81,7 @@ export const OneRmManager: React.FC<OneRmManagerProps> = ({
     return eligibleExercises.filter(
       (ex) =>
         ex.name.toLowerCase().includes(q) ||
+        (ex.description ?? '').toLowerCase().includes(q) ||
         (ex.equipment ?? '').toLowerCase().includes(q)
     );
   }, [eligibleExercises, searchQuery]);
@@ -286,7 +287,7 @@ export const OneRmManager: React.FC<OneRmManagerProps> = ({
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{ex.name}</p>
                       <p className="text-[11px] text-[#71717A] truncate">
-                        {ex.equipment || 'ไม่ระบุอุปกรณ์'}
+                        {ex.description || ex.equipment || 'ไม่ระบุอุปกรณ์'}
                       </p>
                     </div>
                     {latest ? (
