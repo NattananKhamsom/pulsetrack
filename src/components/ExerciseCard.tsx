@@ -36,11 +36,11 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   const primaries = (exercise.exercise_muscles ?? []).filter((em) => em.role === 'primary');
   const secondaries = (exercise.exercise_muscles ?? []).filter((em) => em.role === 'secondary');
   const loadType = normalizeLoadType(exercise.load_type);
-  const previewText =
-    exercise.description ||
-    (Array.isArray(exercise.instructions) && exercise.instructions.length > 0
-      ? exercise.instructions[0]
-      : null);
+  const hasInstructions =
+    Array.isArray(exercise.instructions) && exercise.instructions.length > 0;
+  const previewText = hasInstructions
+    ? exercise.instructions!.map((step, idx) => `${idx + 1}) ${step}`).join(' ')
+    : exercise.description || null;
 
   return (
     <div className="group rounded-2xl bg-[#141414] border border-[#2A2A2A] hover:border-indigo-400/40 p-4 flex flex-col justify-between gap-4 transition-all">

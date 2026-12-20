@@ -97,6 +97,9 @@ export default async function ExerciseDetailsPage({
   const instructions = Array.isArray(exercise.instructions)
     ? exercise.instructions.filter((s) => Boolean(s && s.trim()))
     : [];
+  const showDescription =
+    Boolean(exercise.description?.trim()) &&
+    !(instructions.length > 0 && exercise.description!.trim().startsWith('วิธีเล่น'));
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto py-4">
@@ -148,7 +151,7 @@ export default async function ExerciseDetailsPage({
         </div>
 
         <h1 className="text-3xl font-bold text-white tracking-tight">{exercise.name}</h1>
-        {exercise.description && (
+        {showDescription && (
           <p className="text-sm text-[#A1A1AA] leading-relaxed max-w-3xl">
             {exercise.description}
           </p>
