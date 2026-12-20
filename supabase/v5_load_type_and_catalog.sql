@@ -1,22 +1,12 @@
 -- ============================================================================
 -- Prototype of Training Volume Distribution Logger (v4 -> Change Spec v5)
 -- Run this in Supabase Dashboard -> SQL Editor (idempotent / safe to re-run)
---
--- What this migration does:
---   1. Adds exercises.load_type (external | bodyweight | unclassified)
---   2. Adds exercises.instructions (text[]) for step-by-step instructions
---   3. Inserts 11 new catalog exercises (biceps, triceps, calves, abs/obliques)
---      bringing the system catalog to 58 exercises (media_url = NULL)
---   4. Updates load_type and instructions for all 47 existing catalog exercises
---      (Knee raise = bodyweight per CSV; case-insensitive matching keeps
---      existing DB spellings safe)
 -- ============================================================================
 
 BEGIN;
 
--- ============================================================================
--- 1. ADD COLUMNS: exercises.load_type & exercises.instructions
--- ============================================================================
+-- 1. Ensure category is nullable and add load_type + instructions columns
+ALTER TABLE exercises ALTER COLUMN category DROP NOT NULL;
 
 ALTER TABLE exercises
   ADD COLUMN IF NOT EXISTS load_type text NOT NULL DEFAULT 'external';
@@ -29,9 +19,7 @@ ALTER TABLE exercises
 ALTER TABLE exercises
   ADD COLUMN IF NOT EXISTS instructions text[] NOT NULL DEFAULT '{}'::text[];
 
--- ============================================================================
--- 2. INSERT 11 NEW CATALOG EXERCISES (user_id IS NULL) + MUSCLE MAPPINGS
--- ============================================================================
+-- 2. Insert or update 11 new catalog exercises (user_id IS NULL) + primary muscle mappings
 
 -- 1. Barbell curl (bicep, external)
 INSERT INTO exercises (id, user_id, name, description, equipment, media_url, load_type, instructions)
@@ -39,6 +27,12 @@ SELECT 'c1000000-0000-0000-0000-000000000101', NULL, 'Barbell curl', NULL, 'Barb
 WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Barbell curl')
 );
+
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['ยืนตรง จับบาร์กว้างเท่าไหล่ ฝ่ามือหงาย ศอกแนบลำตัว', 'งอศอกยกบาร์ถึงระดับไหล่ โดยต้นแขนนิ่ง', 'หยุดสั้นๆ ที่ด้านบน', 'ลดบาร์ลงช้าๆ ไม่เหวี่ยงลำตัว']::text[],
+    equipment = COALESCE(equipment, 'Barbell')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Barbell curl');
 
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
@@ -54,6 +48,12 @@ WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Hammer curl')
 );
 
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['ยืนตรง ถือดัมเบลล์ข้างลำตัว ฝ่ามือหันเข้าหาลำตัวตลอดการเคลื่อนไหว ไม่หมุนข้อมือ', 'งอศอกยกขึ้นถึงระดับไหล่ ต้นแขนนิ่ง', 'ลดลงช้าๆ ทำสองข้างพร้อมกันหรือสลับข้างก็ได้']::text[],
+    equipment = COALESCE(equipment, 'Dumbbells')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Hammer curl');
+
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
@@ -67,6 +67,12 @@ SELECT 'c1000000-0000-0000-0000-000000000103', NULL, 'Preacher curl', NULL, 'EZ 
 WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Preacher curl')
 );
+
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['ปรับเบาะให้อกชิดเบาะ วางต้นแขนบนแผ่นรอง จับบาร์ EZ', 'ลดบาร์จนแขนเหยียดเกือบสุด', 'งอศอกยกบาร์ขึ้นถึงระดับไหล่', 'ควบคุมจังหวะลง ไม่ปล่อยบาร์ตก']::text[],
+    equipment = COALESCE(equipment, 'EZ Bar & Preacher Bench')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Preacher curl');
 
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
@@ -82,6 +88,12 @@ WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Triceps pushdown')
 );
 
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['ยืนหน้ารอกสูง ลำตัวเอนเล็กน้อย ศอกแนบลำตัว ต้นแขนตั้งฉากพื้น', 'เหยียดศอกกดบาร์หรือเชือกลงจนแขนตรงหน้าต้นขา', 'หยุดสั้นๆ', 'ปล่อยกลับช้าๆ โดยต้นแขนไม่ขยับ']::text[],
+    equipment = COALESCE(equipment, 'Cable Machine')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Triceps pushdown');
+
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
@@ -95,6 +107,12 @@ SELECT 'c1000000-0000-0000-0000-000000000105', NULL, 'Lying triceps extension', 
 WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Lying triceps extension')
 );
+
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['นอนบนเบาะ ถือบาร์ EZ จับแคบ แขนตั้งฉากพื้น', 'งอศอกลดบาร์ลงจนอยู่เหนือหน้าผาก ต้นแขนนิ่ง', 'เหยียดศอกยกบาร์กลับ', 'เริ่มด้วยน้ำหนักเบา']::text[],
+    equipment = COALESCE(equipment, 'EZ Bar & Bench')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Lying triceps extension');
 
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
@@ -110,6 +128,12 @@ WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Overhead dumbbell extension')
 );
 
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['ยืนหรือนั่ง ถือดัมเบลล์ด้วยสองมือเหนือศีรษะ แขนเหยียด ต้นแขนชิดหู', 'งอศอกลดดัมเบลล์ไปด้านหลังศีรษะ ต้นแขนนิ่ง', 'เหยียดศอกยกกลับขึ้น']::text[],
+    equipment = COALESCE(equipment, 'Dumbbells')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Overhead dumbbell extension');
+
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
@@ -123,6 +147,12 @@ SELECT 'c1000000-0000-0000-0000-000000000107', NULL, 'Standing calf raise', NULL
 WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Standing calf raise')
 );
+
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['วางปลายเท้าและฝ่าเท้าส่วนหน้าบนขั้น ส้นห้อยออก เข่าเหยียดแต่ไม่ล็อก (ถ้าใช้เครื่อง วางไหล่ใต้แผ่นรอง)', 'ยกส้นขึ้นสูงสุด หยุดสั้นๆ', 'ลดส้นลงช้าๆ จนน่องยืดเต็ม']::text[],
+    equipment = COALESCE(equipment, 'Calf Raise Machine / Step')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Standing calf raise');
 
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
@@ -138,6 +168,12 @@ WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Seated calf raise')
 );
 
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['นั่งวางปลายเท้าบนแท่น ส้นห้อย เบาะกดบนต้นขาส่วนล่าง ปลดตัวล็อก', 'ลดส้นลงจนน่องยืด', 'ยกส้นขึ้นสูงสุด หยุดสั้นๆ']::text[],
+    equipment = COALESCE(equipment, 'Seated Calf Raise Machine')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Seated calf raise');
+
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
@@ -151,6 +187,12 @@ SELECT 'c1000000-0000-0000-0000-000000000109', NULL, 'Calf press', NULL, 'Leg Pr
 WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Calf press')
 );
+
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['นั่งเครื่อง leg press เหยียดขาโดยไม่ล็อกเข่า วางปลายเท้าที่ขอบล่างของแท่น ส้นห้อย', 'ดันยกส้นโดยใช้ข้อเท้าอย่างเดียว เข่านิ่ง', 'ลดช้าๆ ให้น่องยืด']::text[],
+    equipment = COALESCE(equipment, 'Leg Press Machine')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Calf press');
 
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
@@ -166,6 +208,12 @@ WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Crunch machine')
 );
 
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['นั่งบนเครื่อง ปรับที่นั่งให้ด้ามจับหรือแผ่นรองอยู่ระดับอก/ไหล่ แล้วจับด้ามจับ', 'หดหน้าท้องม้วนลำตัวไปข้างหน้า-ลง หายใจออก หยุดสั้นๆ', 'ปล่อยกลับช้าๆ ให้หน้าท้องรับแรงตึง สะโพกไม่ยกจากเบาะ']::text[],
+    equipment = COALESCE(equipment, 'Crunch Machine')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Crunch machine');
+
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
@@ -180,6 +228,12 @@ WHERE NOT EXISTS (
   SELECT 1 FROM exercises WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Dumbbell side bend')
 );
 
+UPDATE exercises
+SET load_type = 'external',
+    instructions = ARRAY['ยืนตรง เท้ากว้างเท่าไหล่ ถือดัมเบลล์มือเดียว ฝ่ามือหันเข้าลำตัว มืออีกข้างเท้าเอว', 'เอียงลำตัวลงด้านข้างช้าๆ', 'ใช้กล้ามเนื้อลำตัวด้านข้างดึงกลับขึ้นมาตรง ลำตัวส่วนอื่นนิ่ง ไม่ก้มหรือหมุน', 'ทำครบจำนวนครั้งแล้วเปลี่ยนมือ']::text[],
+    equipment = COALESCE(equipment, 'Dumbbells')
+WHERE user_id IS NULL AND LOWER(TRIM(name)) = LOWER('Dumbbell side bend');
+
 INSERT INTO exercise_muscles (exercise_id, muscle_id, role)
 SELECT e.id, m.id, 'primary'
 FROM exercises e
@@ -187,10 +241,7 @@ JOIN muscles m ON m.name = 'obliques'
 WHERE e.user_id IS NULL AND LOWER(TRIM(e.name)) = LOWER('Dumbbell side bend')
 ON CONFLICT (exercise_id, muscle_id) DO NOTHING;
 
--- ============================================================================
--- 3. UPDATE load_type & instructions FOR EXISTING 47 CATALOG EXERCISES
---    (Case-insensitive match; preserves existing names in DB safely)
--- ============================================================================
+-- 3. Update load_type & instructions for all 47 existing catalog exercises
 
 -- #1 Curtsy lunge (bodyweight)
 UPDATE exercises
